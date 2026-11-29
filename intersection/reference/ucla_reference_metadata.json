@@ -1,0 +1,44 @@
+{
+  "aerial_path": "aerial.jpg",
+  "export_request_url": "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-118.4467%2C34.0626%2C-118.4440%2C34.0648&bboxSR=4326&imageSR=3857&size=1400%2C1400&format=jpg&f=json",
+  "export_response": {
+    "href": "https://services.arcgisonline.com/arcgis/rest/directories/arcgisoutput/World_Imagery_MapServer/_ags_map98baa262b53c4c01b514625fed32f8c9.jpg",
+    "width": 1400,
+    "height": 1400,
+    "extent": {
+      "xmin": -13185426.330143638,
+      "ymin": 4037208.3099053283,
+      "xmax": -13185125.767518494,
+      "ymax": 4037508.872530472,
+      "spatialReference": {
+        "wkid": 102100,
+        "latestWkid": 3857
+      }
+    },
+    "scale": 811.4160378450213
+  },
+  "imagery_identify_url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/identify?geometry=-118.44536,34.063683&geometryType=esriGeometryPoint&sr=4326&tolerance=1&mapExtent=-118.4463,34.0629,-118.4444,34.0645&imageDisplay=1400,1400,96&returnGeometry=false&f=json",
+  "imagery_date": "2026-01-09",
+  "resolution_m": 0.34,
+  "horizontal_accuracy_m": 8.47,
+  "source": "Vantor / Vivid Advanced",
+  "release": "Raster Basemaps 2026.R04",
+  "retrieved": "2026-11-28",
+  "attribution": "Esri, Vantor; OpenStreetMap contributors",
+  "research_export_response": {
+    "href": "https://server.arcgisonline.com/arcgis/rest/directories/arcgisoutput/World_Imagery_MapServer/_ags_map735d131bbd064a58a843c3c3b3992005.png",
+    "width": 1400,
+    "height": 1400,
+    "extent": {
+      "xmin": -118.4463,
+      "ymin": 34.06275,
+      "xmax": -118.4444,
+      "ymax": 34.06464999999999,
+      "spatialReference": {
+        "wkid": 4326,
+        "latestWkid": 4326
+      }
+    },
+    "scale": 570.9964710702352
+  }
+}

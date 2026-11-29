@@ -1,5 +1,10 @@
 {
+  "scenario_id": "closure",
+  "demand_id": "b39c6d97b9",
+  "seed": 281,
   "mode": "closure",
+  "car_following_model": "idm",
+  "lane_change_model": "mobil",
   "model_version": "idm-freeway-ramp-motion-3.1",
   "controller_version": "forecast-inventory-meter-1.0",
   "forecast": {

@@ -124,11 +124,16 @@
   },
   "ramp_motion_storage_and_clearing": "passed",
   "five_stage_loop": {
-    "tests": 8,
+    "tests": 9,
     "passed": true
   },
   "finite_demand_pulse_clears_through_construction": {
+    "scenario_id": "closure",
+    "demand_id": "7295ba9ebc",
+    "seed": 281,
     "mode": "closure",
+    "car_following_model": "idm",
+    "lane_change_model": "mobil",
     "model_version": "idm-freeway-ramp-motion-3.1",
     "controller_version": "forecast-inventory-meter-1.0",
     "forecast": {
@@ -151,29 +156,29 @@
         },
         "exits": {
           "samples": 16,
-          "mae_veh": 2.2083333333333335
+          "mae_veh": 2.208333333333333
         }
       },
       "ema": {
         "main_arrivals": {
           "samples": 16,
-          "mae_veh": 2.6758517540147655
+          "mae_veh": 2.6758517540147646
         },
         "main_entries": {
           "samples": 16,
-          "mae_veh": 2.6758517540147655
+          "mae_veh": 2.6758517540147646
         },
         "ramp_arrivals": {
           "samples": 16,
-          "mae_veh": 0.4455962133373088
+          "mae_veh": 0.44559621333730876
         },
         "ramp_entries": {
           "samples": 16,
-          "mae_veh": 0.46430907571583946
+          "mae_veh": 0.46430907571583935
         },
         "exits": {
           "samples": 16,
-          "mae_veh": 2.641968716930667
+          "mae_veh": 2.6419687169306667
         }
       }
     },
@@ -233,7 +238,12 @@
   "time_step_note": "Lane/gap event timing is discrete; sensitivity is reported, not forced to match.",
   "zero_demand_and_missing_measurements": "passed",
   "overload_boundary_accounting": {
+    "scenario_id": "closure",
+    "demand_id": "db8f049df6",
+    "seed": 281,
     "mode": "closure",
+    "car_following_model": "idm",
+    "lane_change_model": "mobil",
     "model_version": "idm-freeway-ramp-motion-3.1",
     "controller_version": "forecast-inventory-meter-1.0",
     "forecast": {
@@ -308,5 +318,310 @@
     "mandatory_merges": 14,
     "conservation_passed": true,
     "closed_lane_violations": 0
+  },
+  "second_model_newell": {
+    "trajectory_shift_capacity_and_obstacle_tests": "passed",
+    "open_audit": {
+      "conservation": "passed every time step",
+      "same_lane_overlap": "none",
+      "negative_speed": "none",
+      "closed_lane_violation": "none",
+      "detector_counts_by_lane": {
+        "200_lane_0": 113,
+        "200_lane_1": 140,
+        "200_lane_2": 123,
+        "550_lane_0": 122,
+        "550_lane_1": 145,
+        "550_lane_2": 159,
+        "900_lane_0": 122,
+        "900_lane_1": 148,
+        "900_lane_2": 147
+      },
+      "guard_interventions": 0
+    },
+    "closure_audit": {
+      "conservation": "passed every time step",
+      "same_lane_overlap": "none",
+      "negative_speed": "none",
+      "closed_lane_violation": "none",
+      "detector_counts_by_lane": {
+        "200_lane_0": 99,
+        "200_lane_1": 144,
+        "200_lane_2": 133,
+        "550_lane_0": 44,
+        "550_lane_1": 164,
+        "550_lane_2": 218,
+        "900_lane_0": 54,
+        "900_lane_1": 161,
+        "900_lane_2": 202
+      },
+      "guard_interventions": 0
+    },
+    "fixed_audit": {
+      "conservation": "passed every time step",
+      "same_lane_overlap": "none",
+      "negative_speed": "none",
+      "closed_lane_violation": "none",
+      "detector_counts_by_lane": {
+        "200_lane_0": 99,
+        "200_lane_1": 141,
+        "200_lane_2": 136,
+        "550_lane_0": 33,
+        "550_lane_1": 169,
+        "550_lane_2": 211,
+        "900_lane_0": 56,
+        "900_lane_1": 155,
+        "900_lane_2": 193
+      },
+      "guard_interventions": 0
+    },
+    "adaptive_audit": {
+      "conservation": "passed every time step",
+      "same_lane_overlap": "none",
+      "negative_speed": "none",
+      "closed_lane_violation": "none",
+      "detector_counts_by_lane": {
+        "200_lane_0": 98,
+        "200_lane_1": 143,
+        "200_lane_2": 135,
+        "550_lane_0": 45,
+        "550_lane_1": 164,
+        "550_lane_2": 217,
+        "900_lane_0": 55,
+        "900_lane_1": 164,
+        "900_lane_2": 198
+      },
+      "guard_interventions": 0
+    },
+    "adaptive_fault_audit": {
+      "conservation": "passed every time step",
+      "same_lane_overlap": "none",
+      "negative_speed": "none",
+      "closed_lane_violation": "none",
+      "detector_counts_by_lane": {
+        "200_lane_0": 98,
+        "200_lane_1": 141,
+        "200_lane_2": 137,
+        "550_lane_0": 42,
+        "550_lane_1": 163,
+        "550_lane_2": 221,
+        "900_lane_0": 58,
+        "900_lane_1": 162,
+        "900_lane_2": 196
+      },
+      "guard_interventions": 0
+    },
+    "same_arrivals_and_drivers_as_idm": "passed",
+    "finite_demand_pulse_clears": {
+      "generated_vehicles": 70,
+      "exited_vehicles": 70
+    },
+    "closure_time_step_sensitivity": {
+      "exited_vehicles": {
+        "dt_0.05": 415,
+        "dt_0.025": 415
+      },
+      "total_delay_vehicle_s": {
+        "dt_0.05": 2193.7,
+        "dt_0.025": 2551.41
+      },
+      "minimum_gap_m": {
+        "dt_0.05": 1.34,
+        "dt_0.025": 1.34
+      },
+      "remaining_main_queue": {
+        "dt_0.05": 0,
+        "dt_0.025": 0
+      },
+      "remaining_ramp_queue": {
+        "dt_0.05": 3,
+        "dt_0.025": 3
+      },
+      "mandatory_merges": {
+        "dt_0.05": 88,
+        "dt_0.025": 82
+      }
+    },
+    "analytic_capacity_per_lane_vph_at_mean_parameters": 2057.1
+  },
+  "lane_change_model_lmrs": {
+    "desire_headway_gap_and_cooperation_tests": "passed",
+    "paper_parameters": {
+      "open_audit": {
+        "conservation": "passed every time step",
+        "same_lane_overlap": "none",
+        "negative_speed": "none",
+        "closed_lane_violation": "none",
+        "detector_counts_by_lane": {
+          "200_lane_0": 126,
+          "200_lane_1": 125,
+          "200_lane_2": 125,
+          "550_lane_0": 124,
+          "550_lane_1": 123,
+          "550_lane_2": 179,
+          "900_lane_0": 121,
+          "900_lane_1": 121,
+          "900_lane_2": 175
+        },
+        "guard_interventions": 0
+      },
+      "closure_audit": {
+        "conservation": "passed every time step",
+        "same_lane_overlap": "none",
+        "negative_speed": "none",
+        "closed_lane_violation": "none",
+        "detector_counts_by_lane": {
+          "200_lane_0": 28,
+          "200_lane_1": 223,
+          "200_lane_2": 125,
+          "550_lane_0": 0,
+          "550_lane_1": 245,
+          "550_lane_2": 181,
+          "900_lane_0": 19,
+          "900_lane_1": 219,
+          "900_lane_2": 178
+        },
+        "guard_interventions": 0
+      },
+      "fixed_audit": {
+        "conservation": "passed every time step",
+        "same_lane_overlap": "none",
+        "negative_speed": "none",
+        "closed_lane_violation": "none",
+        "detector_counts_by_lane": {
+          "200_lane_0": 28,
+          "200_lane_1": 223,
+          "200_lane_2": 125,
+          "550_lane_0": 0,
+          "550_lane_1": 245,
+          "550_lane_2": 169,
+          "900_lane_0": 19,
+          "900_lane_1": 219,
+          "900_lane_2": 166
+        },
+        "guard_interventions": 0
+      },
+      "adaptive_audit": {
+        "conservation": "passed every time step",
+        "same_lane_overlap": "none",
+        "negative_speed": "none",
+        "closed_lane_violation": "none",
+        "detector_counts_by_lane": {
+          "200_lane_0": 28,
+          "200_lane_1": 223,
+          "200_lane_2": 125,
+          "550_lane_0": 0,
+          "550_lane_1": 246,
+          "550_lane_2": 180,
+          "900_lane_0": 21,
+          "900_lane_1": 219,
+          "900_lane_2": 175
+        },
+        "guard_interventions": 0
+      },
+      "adaptive_fault_audit": {
+        "conservation": "passed every time step",
+        "same_lane_overlap": "none",
+        "negative_speed": "none",
+        "closed_lane_violation": "none",
+        "detector_counts_by_lane": {
+          "200_lane_0": 28,
+          "200_lane_1": 223,
+          "200_lane_2": 125,
+          "550_lane_0": 0,
+          "550_lane_1": 245,
+          "550_lane_2": 178,
+          "900_lane_0": 19,
+          "900_lane_1": 220,
+          "900_lane_2": 174
+        },
+        "guard_interventions": 0
+      },
+      "finite_demand_pulse_clears": {
+        "generated_vehicles": 70,
+        "exited_vehicles": 70
+      },
+      "closure_time_step_sensitivity": {
+        "exited_vehicles": {
+          "dt_0.05": 414,
+          "dt_0.025": 414
+        },
+        "total_delay_vehicle_s": {
+          "dt_0.05": 3764.23,
+          "dt_0.025": 3730.45
+        },
+        "minimum_gap_m": {
+          "dt_0.05": 1.6343,
+          "dt_0.025": 1.4841
+        },
+        "remaining_main_queue": {
+          "dt_0.05": 0,
+          "dt_0.025": 0
+        },
+        "remaining_ramp_queue": {
+          "dt_0.05": 3,
+          "dt_0.025": 3
+        },
+        "mandatory_merges": {
+          "dt_0.05": 127,
+          "dt_0.025": 127
+        }
+      }
+    },
+    "late_merge": {
+      "closure_audit": {
+        "conservation": "passed every time step",
+        "same_lane_overlap": "none",
+        "negative_speed": "none",
+        "closed_lane_violation": "none",
+        "detector_counts_by_lane": {
+          "200_lane_0": 126,
+          "200_lane_1": 125,
+          "200_lane_2": 125,
+          "550_lane_0": 15,
+          "550_lane_1": 178,
+          "550_lane_2": 213,
+          "900_lane_0": 2,
+          "900_lane_1": 184,
+          "900_lane_2": 205
+        },
+        "guard_interventions": 0
+      },
+      "finite_demand_pulse_clears": {
+        "generated_vehicles": 70,
+        "exited_vehicles": 70
+      },
+      "closure_time_step_sensitivity": {
+        "exited_vehicles": {
+          "dt_0.05": 388,
+          "dt_0.025": 385
+        },
+        "total_delay_vehicle_s": {
+          "dt_0.05": 12965.12,
+          "dt_0.025": 13597.14
+        },
+        "minimum_gap_m": {
+          "dt_0.05": 1.2425,
+          "dt_0.025": 0.9597
+        },
+        "remaining_main_queue": {
+          "dt_0.05": 0,
+          "dt_0.025": 0
+        },
+        "remaining_ramp_queue": {
+          "dt_0.05": 3,
+          "dt_0.025": 3
+        },
+        "mandatory_merges": {
+          "dt_0.05": 101,
+          "dt_0.025": 103
+        }
+      }
+    },
+    "two_lane_late_merge_does_not_stall": {
+      "generated_vehicles": 187,
+      "exited_vehicles": 178,
+      "remaining_on_road": 8
+    }
   }
 }

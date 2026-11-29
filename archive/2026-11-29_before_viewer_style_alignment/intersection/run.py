@@ -1,0 +1,28 @@
+"""Build the single baseline simulation and offline geometry-review webpage."""
+import base64
+import json
+from pathlib import Path
+from .model import simulate
+
+ROOT = Path(__file__).resolve().parent
+
+
+def run_experiments(config, output, selected=None):
+    if selected and selected != ['baseline']:
+        raise ValueError('Only baseline remains active. Previous scenarios are archived.')
+    output.mkdir(parents=True, exist_ok=True)
+    payload = simulate(config)
+    (output/'data.json').write_text(json.dumps(payload,ensure_ascii=False,separators=(',',':')))
+    (output/'network.json').write_text(json.dumps(payload['network'],ensure_ascii=False,indent=2))
+    (output/'config.json').write_text(json.dumps(config,ensure_ascii=False,indent=2))
+    (output/'metrics.json').write_text(json.dumps(payload['metrics'],indent=2))
+    image=base64.b64encode((ROOT/config['reference']['image']).read_bytes()).decode()
+    template=(ROOT/'viewer_template.html.in').read_text()
+    template=template.replace('__VIEWER_SCRIPT__',(ROOT/'viewer.js').read_text())
+    html=template.replace('__SITE_DATA__',json.dumps(payload,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c'))
+    html=html.replace('__AERIAL_IMAGE__','data:image/jpeg;base64,'+image)
+    (output/'viewer.html').write_text(html,encoding='utf-8')
+    print('Baseline geometry:',len(payload['network']['lanes']),'incoming lanes,',
+          len(payload['network']['routes']),'vehicle paths,',len(payload['network']['ped_paths']),'pedestrian directions')
+    print('Demonstration audit:',json.dumps(payload['metrics']))
+    return payload

@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm');
 const root=require('path').resolve(__dirname,'..')+'/';
-const html=fs.readFileSync(root+'freeway/viewer_template.html.in','utf8'),data=JSON.parse(fs.readFileSync(root+'results/freeway/data.json','utf8'));
+const html=fs.readFileSync(root+'viewers/freeway/viewer_template.html.in','utf8'),data=JSON.parse(fs.readFileSync(root+'results/freeway/data.json','utf8'));
 new vm.Script(html.split('<script>')[1].split('</script>')[0].replace('__SIMULATION_DATA__','{}'));
 let polygons=[],path=[],stack=[];
 const c=new Proxy({
@@ -13,7 +13,7 @@ const box={cfg:data.config,Math,Map,Set,trackedId:null,mode:'adaptive',setup:()=
 vm.runInContext(html.slice(html.indexOf('function rampSignal('),html.indexOf('function axes(')),box);
 function intersects(a,b){for(const p of [a,b])for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length],v=p[i],axis=[q[1]-v[1],v[0]-q[0]];if(Math.hypot(...axis)<1e-8)continue;const pa=a.map(z=>z[0]*axis[0]+z[1]*axis[1]),pb=b.map(z=>z[0]*axis[0]+z[1]*axis[1]);if(Math.max(...pa)<=Math.min(...pb)+1e-6||Math.max(...pb)<=Math.min(...pa)+1e-6)return false;}return true;}
 let counts={},examples=[];
-for(const [mode,run] of Object.entries(data.runs)){box.mode=mode;let collisions=0;
+for(const [mode,run] of Object.entries(data.runs)){box.mode=mode;box.cfg=run.config||data.config;box.baseMode=run.base_mode||mode;let collisions=0;
 for(let i=0;i<run.frames.length-1;i++)for(const f of [0,.25,.5,.75]){polygons=[];box.drawRoad(box.replayFrame(run,i+f));const near=polygons.filter(o=>o.p.some(p=>p[0]>40+180*1.125&&p[0]<40+330*1.125));for(let a=0;a<near.length;a++)for(let b=a+1;b<near.length;b++){if(!(near[a].ramp||near[b].ramp))continue;if(intersects(near[a].p,near[b].p)){collisions++;if(examples.length<3)examples.push({mode,time:i+f,a:near[a],b:near[b]});}}}
 counts[mode]=collisions;}
 console.log(JSON.stringify({counts,examples}));

@@ -1,0 +1,217 @@
+{
+  "dt_s": 0.1,
+  "duration_s": 1200,
+  "frame_interval_s": 1,
+  "trace_interval_s": 0.5,
+  "detector_interval_s": 5,
+  "approach_length_m": 300,
+  "box_length_m": 20,
+  "exit_length_m": 60,
+  "advance_detector_m": 100,
+  "queue_speed_threshold_mps": 2,
+  "max_braking_mps2": 6,
+  "yellow_stop_decel_mps2": 3.05,
+  "entry_headway_s": 1.0,
+  "yellow_s": 3.5,
+  "all_red_s": 2.5,
+  "min_green_s": 8,
+  "max_green_s": 60,
+  "startup_lost_s": 7.0,
+  "yellow_used_s": 2.0,
+  "saturation_flow_vph": 1440,
+  "fixed_plan": {
+    "method": "webster",
+    "design_demand_vph": {
+      "N": 500,
+      "S": 500,
+      "E": 300,
+      "W": 200
+    },
+    "hindsight_green_s": {
+      "NS": 60.0,
+      "EW": 78.0
+    }
+  },
+  "control": {
+    "switch_threshold_veh": 2,
+    "stale_after_s": 12,
+    "forecast_horizon_s": 30,
+    "moving_average_intervals": 6,
+    "ema_alpha": 0.35,
+    "evaluation_start_s": 120,
+    "clear_zone_veh": 2,
+    "guard": {
+      "approach": "E",
+      "on_fraction": 0.4,
+      "off_fraction": 0.2,
+      "max_green_s": 120,
+      "cross_green_s": 15
+    }
+  },
+  "arrival_seed": 281,
+  "scenarios": {
+    "nominal": {
+      "label": "Off-ramp terminal, nominal demand",
+      "demand": [
+        {
+          "start_s": 0,
+          "rates_vph": {
+            "N": 500,
+            "S": 500,
+            "E": 300,
+            "W": 200
+          }
+        }
+      ]
+    },
+    "surge": {
+      "label": "Diversion surge, 75% of the work-zone excess (ramp 900 veh/h)",
+      "demand": [
+        {
+          "start_s": 0,
+          "rates_vph": {
+            "N": 500,
+            "S": 500,
+            "E": 300,
+            "W": 200
+          }
+        },
+        {
+          "start_s": 300,
+          "rates_vph": {
+            "N": 500,
+            "S": 500,
+            "E": 900,
+            "W": 200
+          }
+        },
+        {
+          "start_s": 600,
+          "rates_vph": {
+            "N": 500,
+            "S": 500,
+            "E": 300,
+            "W": 200
+          }
+        }
+      ]
+    },
+    "large_surge": {
+      "label": "Diversion surge, all of the work-zone excess (ramp 1,100 veh/h)",
+      "demand": [
+        {
+          "start_s": 0,
+          "rates_vph": {
+            "N": 500,
+            "S": 500,
+            "E": 300,
+            "W": 200
+          }
+        },
+        {
+          "start_s": 300,
+          "rates_vph": {
+            "N": 500,
+            "S": 500,
+            "E": 1100,
+            "W": 200
+          }
+        },
+        {
+          "start_s": 600,
+          "rates_vph": {
+            "N": 500,
+            "S": 500,
+            "E": 300,
+            "W": 200
+          }
+        }
+      ]
+    },
+    "large_surge_fault": {
+      "label": "Large surge with the ramp entrance loop missing 420-540 s",
+      "demand": [
+        {
+          "start_s": 0,
+          "rates_vph": {
+            "N": 500,
+            "S": 500,
+            "E": 300,
+            "W": 200
+          }
+        },
+        {
+          "start_s": 300,
+          "rates_vph": {
+            "N": 500,
+            "S": 500,
+            "E": 1100,
+            "W": 200
+          }
+        },
+        {
+          "start_s": 600,
+          "rates_vph": {
+            "N": 500,
+            "S": 500,
+            "E": 300,
+            "W": 200
+          }
+        }
+      ],
+      "faults": [
+        {
+          "approach": "E",
+          "sensor": "entrance",
+          "start_s": 420,
+          "end_s": 540,
+          "kind": "missing"
+        }
+      ]
+    }
+  },
+  "driver_distribution": {
+    "seed": 281,
+    "desired_speed": {
+      "mean": 14,
+      "std": 1.5,
+      "min": 10,
+      "max": 18
+    },
+    "headway": {
+      "mean": 1.5,
+      "std": 0.2,
+      "min": 0.9,
+      "max": 2.1
+    },
+    "max_accel": {
+      "mean": 1.2,
+      "std": 0.2,
+      "min": 0.6,
+      "max": 1.8
+    },
+    "comfortable_braking": {
+      "mean": 2,
+      "std": 0.3,
+      "min": 1.1,
+      "max": 2.9
+    },
+    "min_gap": {
+      "mean": 2,
+      "std": 0.3,
+      "min": 1.1,
+      "max": 2.9
+    }
+  },
+  "entrance_detector_m": 10,
+  "spillback_min_queue_veh": 3,
+  "controllers": [
+    "fixed",
+    "fixed_hindsight",
+    "actuated",
+    "adaptive",
+    "exhaustive",
+    "spillback_guard",
+    "spillback_guard_zone"
+  ]
+}

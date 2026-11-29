@@ -34,7 +34,8 @@
     "forecast_horizon_s": 30,
     "moving_average_intervals": 6,
     "ema_alpha": 0.35,
-    "evaluation_start_s": 120
+    "evaluation_start_s": 120,
+    "clear_zone_veh": 2
   },
   "arrival_seed": 281,
   "scenarios": {
@@ -187,5 +188,6 @@
       "min": 1.1,
       "max": 2.9
     }
-  }
+  },
+  "entrance_detector_m": 10
 }

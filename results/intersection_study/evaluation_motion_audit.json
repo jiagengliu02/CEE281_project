@@ -1,0 +1,23 @@
+[
+  {
+    "name": "rq4_pulse_80.0_C_responsive_281",
+    "errors": 0,
+    "first_errors": [],
+    "frames": 13501,
+    "pairs": 9785
+  },
+  {
+    "name": "rq4_pulse_80.0_S_fixed_281",
+    "errors": 0,
+    "first_errors": [],
+    "frames": 13501,
+    "pairs": 0
+  },
+  {
+    "name": "stress_heavy_C_fixed_391",
+    "errors": 0,
+    "first_errors": [],
+    "frames": 13501,
+    "pairs": 20767
+  }
+]

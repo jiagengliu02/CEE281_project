@@ -1,5 +1,10 @@
 {
+  "scenario_id": "adaptive_fault",
+  "demand_id": "b39c6d97b9",
+  "seed": 281,
   "mode": "adaptive_fault",
+  "car_following_model": "idm",
+  "lane_change_model": "mobil",
   "model_version": "idm-freeway-ramp-motion-3.1",
   "controller_version": "forecast-inventory-meter-1.0",
   "forecast": {
@@ -22,7 +27,7 @@
       },
       "exits": {
         "samples": 13,
-        "mae_veh": 1.6153846153846148
+        "mae_veh": 1.6153846153846152
       }
     },
     "ema": {
@@ -36,7 +41,7 @@
       },
       "ramp_arrivals": {
         "samples": 13,
-        "mae_veh": 0.6602301758931726
+        "mae_veh": 0.6602301758931728
       },
       "ramp_entries": {
         "samples": 13,

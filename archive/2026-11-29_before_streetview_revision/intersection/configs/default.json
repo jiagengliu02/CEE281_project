@@ -1,0 +1,783 @@
+{
+  "schema_version": 2,
+  "site_id": "westwood_leconte",
+  "name": "Westwood / Le Conte",
+  "origin": {
+    "lat": 34.0636833,
+    "lon": -118.445359
+  },
+  "scenario_id": "baseline",
+  "scenario_label": "Campus entrance · baseline geometry demonstration",
+  "duration_s": 240,
+  "dt_s": 0.1,
+  "frame_interval_s": 0.5,
+  "seed": 281,
+  "reference": {
+    "image": "reference/aerial.jpg",
+    "extent": "reference/aerial_extent.json",
+    "digitization": "Manual relative alignment to retained Esri aerial; approximate dimensions, not survey control.",
+    "retrieved": "2026-11-28"
+  },
+  "geometry": {
+    "road_outline_px": [
+      [
+        614,
+        315
+      ],
+      [
+        751,
+        315
+      ],
+      [
+        751,
+        631
+      ],
+      [
+        776,
+        654
+      ],
+      [
+        1090,
+        652
+      ],
+      [
+        1090,
+        769
+      ],
+      [
+        797,
+        769
+      ],
+      [
+        760,
+        807
+      ],
+      [
+        753,
+        1105
+      ],
+      [
+        610,
+        1105
+      ],
+      [
+        612,
+        801
+      ],
+      [
+        590,
+        773
+      ],
+      [
+        300,
+        769
+      ],
+      [
+        300,
+        652
+      ],
+      [
+        587,
+        652
+      ],
+      [
+        614,
+        627
+      ]
+    ],
+    "medians_px": [
+      [
+        [
+          691,
+          325
+        ],
+        [
+          699,
+          325
+        ],
+        [
+          697,
+          549
+        ],
+        [
+          690,
+          566
+        ]
+      ],
+      [
+        [
+          670,
+          856
+        ],
+        [
+          679,
+          856
+        ],
+        [
+          683,
+          1105
+        ],
+        [
+          671,
+          1105
+        ]
+      ]
+    ],
+    "bike_strips_px": [
+      [
+        [
+          300,
+          743
+        ],
+        [
+          560,
+          743
+        ],
+        [
+          560,
+          755
+        ],
+        [
+          300,
+          755
+        ]
+      ],
+      [
+        [
+          809,
+          660
+        ],
+        [
+          1090,
+          660
+        ],
+        [
+          1090,
+          672
+        ],
+        [
+          809,
+          672
+        ]
+      ],
+      [
+        [
+          744,
+          320
+        ],
+        [
+          753,
+          320
+        ],
+        [
+          753,
+          601
+        ],
+        [
+          744,
+          601
+        ]
+      ]
+    ],
+    "corners_px": {
+      "NW": [
+        592,
+        649
+      ],
+      "NE": [
+        786,
+        649
+      ],
+      "SE": [
+        786,
+        786
+      ],
+      "SW": [
+        592,
+        786
+      ]
+    },
+    "crosswalks_px": {
+      "north": {
+        "from": "NW",
+        "to": "NE",
+        "points": [
+          [
+            592,
+            649
+          ],
+          [
+            610,
+            633
+          ],
+          [
+            760,
+            633
+          ],
+          [
+            786,
+            649
+          ]
+        ],
+        "stripe_points": [
+          [
+            611,
+            633
+          ],
+          [
+            760,
+            633
+          ]
+        ],
+        "width_m": 5.3
+      },
+      "east": {
+        "from": "NE",
+        "to": "SE",
+        "points": [
+          [
+            786,
+            649
+          ],
+          [
+            778,
+            663
+          ],
+          [
+            778,
+            773
+          ],
+          [
+            786,
+            786
+          ]
+        ],
+        "stripe_points": [
+          [
+            778,
+            663
+          ],
+          [
+            778,
+            773
+          ]
+        ],
+        "width_m": 5.3
+      },
+      "south": {
+        "from": "SW",
+        "to": "SE",
+        "points": [
+          [
+            592,
+            786
+          ],
+          [
+            611,
+            792
+          ],
+          [
+            758,
+            797
+          ],
+          [
+            786,
+            786
+          ]
+        ],
+        "stripe_points": [
+          [
+            611,
+            792
+          ],
+          [
+            758,
+            797
+          ]
+        ],
+        "width_m": 5.3
+      },
+      "west": {
+        "from": "NW",
+        "to": "SW",
+        "points": [
+          [
+            592,
+            649
+          ],
+          [
+            589,
+            662
+          ],
+          [
+            589,
+            772
+          ],
+          [
+            592,
+            786
+          ]
+        ],
+        "stripe_points": [
+          [
+            589,
+            662
+          ],
+          [
+            589,
+            772
+          ]
+        ],
+        "width_m": 5.3
+      },
+      "diagonal_nw_se": {
+        "from": "NW",
+        "to": "SE",
+        "points": [
+          [
+            592,
+            649
+          ],
+          [
+            620,
+            665
+          ],
+          [
+            750,
+            770
+          ],
+          [
+            786,
+            786
+          ]
+        ],
+        "stripe_points": [
+          [
+            620,
+            665
+          ],
+          [
+            750,
+            770
+          ]
+        ],
+        "width_m": 3.6
+      },
+      "diagonal_ne_sw": {
+        "from": "NE",
+        "to": "SW",
+        "points": [
+          [
+            786,
+            649
+          ],
+          [
+            746,
+            666
+          ],
+          [
+            620,
+            766
+          ],
+          [
+            592,
+            786
+          ]
+        ],
+        "stripe_points": [
+          [
+            746,
+            666
+          ],
+          [
+            620,
+            766
+          ]
+        ],
+        "width_m": 3.6
+      }
+    },
+    "approaches": {
+      "N": {
+        "street": "Westwood Plaza",
+        "subtitle": "Campus side · southbound entry",
+        "speed_mps": 8.9,
+        "group": "NS",
+        "lane_width_m": 3.2,
+        "inbound": [
+          {
+            "id": "N_L",
+            "turns": [
+              "L"
+            ],
+            "points_px": [
+              [
+                681,
+                315
+              ],
+              [
+                680,
+                609
+              ]
+            ],
+            "source": "osm_and_aerial"
+          },
+          {
+            "id": "N_T1",
+            "turns": [
+              "T"
+            ],
+            "points_px": [
+              [
+                663,
+                315
+              ],
+              [
+                662,
+                609
+              ]
+            ],
+            "source": "osm_and_aerial"
+          },
+          {
+            "id": "N_T2",
+            "turns": [
+              "T"
+            ],
+            "points_px": [
+              [
+                645,
+                315
+              ],
+              [
+                644,
+                609
+              ]
+            ],
+            "source": "osm_and_aerial"
+          },
+          {
+            "id": "N_R",
+            "turns": [
+              "R"
+            ],
+            "points_px": [
+              [
+                627,
+                315
+              ],
+              [
+                626,
+                609
+              ]
+            ],
+            "source": "osm_and_aerial"
+          }
+        ],
+        "outbound_px": [
+          [
+            [
+              714,
+              602
+            ],
+            [
+              716,
+              315
+            ]
+          ],
+          [
+            [
+              731,
+              602
+            ],
+            [
+              734,
+              315
+            ]
+          ]
+        ]
+      },
+      "S": {
+        "street": "Westwood Boulevard",
+        "subtitle": "Westwood Village side · northbound entry",
+        "speed_mps": 11.2,
+        "group": "NS",
+        "lane_width_m": 3.2,
+        "inbound": [
+          {
+            "id": "S_L",
+            "turns": [
+              "L"
+            ],
+            "points_px": [
+              [
+                696,
+                1105
+              ],
+              [
+                695,
+                965
+              ],
+              [
+                692,
+                818
+              ]
+            ],
+            "source": "osm_and_aerial"
+          },
+          {
+            "id": "S_T",
+            "turns": [
+              "T"
+            ],
+            "points_px": [
+              [
+                714,
+                1105
+              ],
+              [
+                712,
+                818
+              ]
+            ],
+            "source": "osm_and_aerial"
+          },
+          {
+            "id": "S_TR",
+            "turns": [
+              "T",
+              "R"
+            ],
+            "points_px": [
+              [
+                732,
+                1105
+              ],
+              [
+                731,
+                818
+              ]
+            ],
+            "source": "outer_lane_right_assumed"
+          }
+        ],
+        "outbound_px": [
+          [
+            [
+              659,
+              824
+            ],
+            [
+              660,
+              1105
+            ]
+          ],
+          [
+            [
+              641,
+              824
+            ],
+            [
+              640,
+              1105
+            ]
+          ]
+        ]
+      },
+      "E": {
+        "street": "Le Conte Avenue",
+        "subtitle": "Hilgard side · westbound entry",
+        "speed_mps": 11.2,
+        "group": "EW",
+        "lane_width_m": 3.2,
+        "inbound": [
+          {
+            "id": "E_L",
+            "turns": [
+              "L"
+            ],
+            "points_px": [
+              [
+                1090,
+                685
+              ],
+              [
+                952,
+                684
+              ],
+              [
+                916,
+                703
+              ],
+              [
+                808,
+                701
+              ]
+            ],
+            "source": "aerial_estimate"
+          },
+          {
+            "id": "E_TR",
+            "turns": [
+              "T",
+              "R"
+            ],
+            "points_px": [
+              [
+                1090,
+                685
+              ],
+              [
+                808,
+                683
+              ]
+            ],
+            "source": "aerial_estimate"
+          }
+        ],
+        "outbound_px": [
+          [
+            [
+              814,
+              739
+            ],
+            [
+              1090,
+              735
+            ]
+          ]
+        ]
+      },
+      "W": {
+        "street": "Le Conte Avenue",
+        "subtitle": "Gayley side · eastbound entry",
+        "speed_mps": 11.2,
+        "group": "EW",
+        "lane_width_m": 3.2,
+        "inbound": [
+          {
+            "id": "W_L",
+            "turns": [
+              "L"
+            ],
+            "points_px": [
+              [
+                300,
+                734
+              ],
+              [
+                422,
+                734
+              ],
+              [
+                461,
+                716
+              ],
+              [
+                565,
+                715
+              ]
+            ],
+            "source": "aerial_estimate"
+          },
+          {
+            "id": "W_TR",
+            "turns": [
+              "T",
+              "R"
+            ],
+            "points_px": [
+              [
+                300,
+                734
+              ],
+              [
+                565,
+                733
+              ]
+            ],
+            "source": "aerial_estimate"
+          }
+        ],
+        "outbound_px": [
+          [
+            [
+              563,
+              687
+            ],
+            [
+              300,
+              687
+            ]
+          ]
+        ]
+      }
+    }
+  },
+  "signal": {
+    "ns_green_s": 30,
+    "ew_green_s": 26,
+    "yellow_s": 3.5,
+    "min_all_red_s": 2,
+    "ped_walk_s": 9,
+    "ped_clearance_s": 36,
+    "note": "Illustrative fixed cycle, not field timing. Permissive left turns yield; right-on-red disabled. Clearance extends until occupied connectors/pedestrians clear."
+  },
+  "demand": {
+    "vehicle_vph": {
+      "N": 420,
+      "S": 400,
+      "E": 220,
+      "W": 220
+    },
+    "turn_probabilities": {
+      "L": 0.18,
+      "T": 0.66,
+      "R": 0.16
+    },
+    "pedestrians_per_hour": 420,
+    "diagonal_share": 0.35,
+    "note": "Synthetic baseline only, not measured demand; no scheme comparison in stage 1."
+  },
+  "dynamics": {
+    "vehicle_length_m": 4.6,
+    "vehicle_width_m": 1.8,
+    "max_accel_mps2": 1.8,
+    "comfortable_braking_mps2": 2,
+    "max_braking_mps2": 5,
+    "headway_s": 1.3,
+    "min_gap_m": 2,
+    "turn_speed_mps": 4.2,
+    "ped_speed_mps": [
+      1.15,
+      1.5
+    ]
+  },
+  "sources": [
+    {
+      "label": "OpenStreetMap lane tags / topology",
+      "url": "https://www.openstreetmap.org/way/763033296",
+      "status": "north_inbound_4_lanes"
+    },
+    {
+      "label": "OpenStreetMap south approach",
+      "url": "https://www.openstreetmap.org/way/398422367",
+      "status": "south_inbound_3_lanes"
+    },
+    {
+      "label": "Esri World Imagery / Vantor",
+      "url": "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
+      "status": "retained_aerial_reference"
+    },
+    {
+      "label": "UCLA: scramble crossing at Westwood / Le Conte",
+      "url": "https://healthy.ucla.edu/do-scramble-crosswalks-really-save-lives/",
+      "status": "documented_scramble"
+    },
+    {
+      "label": "2021 council record: left-arrow request",
+      "url": "https://cityclerk.lacity.org/onlinedocs/2009/09-0969-s3_CIS_04022021083126_04-02-2021.pdf",
+      "status": "historical_not_current_phase_sheet"
+    }
+  ]
+}

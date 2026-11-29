@@ -75,6 +75,29 @@ class RampLoopTests(unittest.TestCase):
         self.assertEqual(command['reason'],'ramp_queue_relief')
         self.assertEqual(command['value'],3)
 
+    def test_alinea_feedback_law(self):
+        """ALINEA: one integral step per new report, bounded rate, queue override, no forecast needed."""
+        tmc=CONFIG['tmc']
+        ctrl=RampController(tmc,'alinea',12)
+        target, gain = tmc['target_road_vehicles'], tmc.get('alinea_gain_vph_per_veh',16)/3600
+        under={'quality_flag':'ok','road_vehicles':target-10,'ramp_queue':0,'observation_end_s':30}
+        first=ctrl.decide(30,under,None)                      # no forecast, and still not a fallback
+        self.assertEqual((first['reason'],first['fallback']),('alinea_feedback',False))
+        self.assertAlmostEqual(1/first['value'],1/12+gain*10)
+        self.assertAlmostEqual(ctrl.decide(31,under,None)['value'],first['value'])   # same report: no second step
+        over={**under,'road_vehicles':target+10,'observation_end_s':60}
+        second=ctrl.decide(60,over,None)                      # count above target: back to the starting rate
+        self.assertAlmostEqual(second['value'],12)
+        for k in range(1,40):                                 # sustained overload stops at the longest interval
+            last=ctrl.decide(60+30*k,{**over,'observation_end_s':60+30*k},None)
+        self.assertAlmostEqual(last['value'],tmc['max_release_interval_s'])
+        queue={**over,'ramp_queue':tmc['ramp_queue_threshold_veh']+1,'observation_end_s':2000}
+        relief=ctrl.decide(2000,queue,None)
+        self.assertEqual(relief['reason'],'ramp_queue_override')
+        self.assertAlmostEqual(relief['value'],tmc['min_release_interval_s'])
+        stale=ctrl.decide(2030,{**over,'quality_flag':'stale','observation_end_s':2000},None)
+        self.assertEqual((stale['reason'],stale['value'],stale['fallback']),('fallback_fixed',12,True))
+
     def test_complete_loop_and_forecast_scoring(self):
         c=copy.deepcopy(CONFIG); c['duration_s']=120; c['tmc']['evaluation_start_s']=30
         c['demand']=[{'start_s':0,'main_vph':1200,'ramp_vph':300}]

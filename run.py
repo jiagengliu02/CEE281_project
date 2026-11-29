@@ -2,7 +2,7 @@
 
 Examples:
     python3 run.py freeway
-    python3 run.py intersection --scenario directional_shift
+    python3 run.py intersection --scenario baseline
     python3 run.py check all
 """
 import argparse
@@ -25,11 +25,12 @@ def main(argv=None):
         command = commands.add_parser(branch, help=f'Run the {branch} experiments and build its viewer')
         command.add_argument('--config', type=Path, default=ROOT / branch / 'configs/default.json',
                              help=f'Configuration JSON (default: {branch}/configs/default.json)')
-        command.add_argument('--output', type=Path, default=ROOT / 'results' / branch,
-                             help=f'Result directory (default: results/{branch})')
+        output_name = 'westwood_leconte' if branch == 'intersection' else branch
+        command.add_argument('--output', type=Path, default=ROOT / 'results' / output_name,
+                             help=f'Result directory (default: results/{output_name})')
         if branch == 'intersection':
             command.add_argument('--scenario', action='append',
-                                 help='Select a scenario; repeat for several (default: all)')
+                                 help='Only baseline is active; previous scenarios are archived')
     check = commands.add_parser('check', help='Run independent verification checks')
     check.add_argument('branch', choices=(*BRANCHES, 'all'), nargs='?', default='all')
     args = parser.parse_args(argv)
@@ -50,14 +51,15 @@ def main(argv=None):
     runner = import_module(f'{args.command}.run')
     if args.command == 'intersection':
         if args.scenario:
-            unknown = set(args.scenario) - set(config['scenarios'])
+            unknown = set(args.scenario) - {'baseline'}
             if unknown:
                 parser.error('Unknown intersection scenarios: ' + ', '.join(sorted(unknown)))
         runner.run_experiments(config, output, args.scenario)
     else:
         runner.run_experiments(config, output)
     viewer = output / 'viewer.html'
-    if output == (ROOT / 'results' / args.command).resolve():
+    default_output_name = 'westwood_leconte' if args.command == 'intersection' else args.command
+    if output == (ROOT / 'results' / default_output_name).resolve():
         published = ROOT / f'{args.command}.html'
         shutil.copy2(viewer, published)
         print('Project viewer:', published)

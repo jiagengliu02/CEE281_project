@@ -1,6 +1,6 @@
 {
   "unit_and_loop_tests": {
-    "tests": 12,
+    "tests": 16,
     "passed": true
   },
   "saturation_discharge": {
@@ -144,6 +144,52 @@
     "strongest_braking_mps2": -5.9319,
     "minimum_gap_m": 1.175
   },
+  "balanced/exhaustive_audit": {
+    "conservation": "passed every time step",
+    "same_lane_overlap": "none",
+    "backward_motion": "none",
+    "loop_counts_recomputed_from_traces": {
+      "N_advance": 93,
+      "N_stopline": 91,
+      "S_advance": 139,
+      "S_stopline": 132,
+      "E_advance": 96,
+      "E_stopline": 95,
+      "W_advance": 96,
+      "W_stopline": 92
+    },
+    "red_light_runs": 0,
+    "all_red_crossings": 0,
+    "yellow_crossings": 18,
+    "conflict_box_both_groups": 0,
+    "green_phases": 27,
+    "greens_beyond_max_green_while_resting_or_fallback": 0,
+    "strongest_braking_mps2": -4.1046,
+    "minimum_gap_m": 1.175
+  },
+  "balanced/adaptive_full_audit": {
+    "conservation": "passed every time step",
+    "same_lane_overlap": "none",
+    "backward_motion": "none",
+    "loop_counts_recomputed_from_traces": {
+      "N_advance": 93,
+      "N_stopline": 92,
+      "S_advance": 142,
+      "S_stopline": 138,
+      "E_advance": 95,
+      "E_stopline": 90,
+      "W_advance": 89,
+      "W_stopline": 88
+    },
+    "red_light_runs": 0,
+    "all_red_crossings": 0,
+    "yellow_crossings": 17,
+    "conflict_box_both_groups": 0,
+    "green_phases": 26,
+    "greens_beyond_max_green_while_resting_or_fallback": 0,
+    "strongest_braking_mps2": -4.9715,
+    "minimum_gap_m": 1.175
+  },
   "directional_shift/fixed_audit": {
     "conservation": "passed every time step",
     "same_lane_overlap": "none",
@@ -234,6 +280,52 @@
     "green_phases": 40,
     "greens_beyond_max_green_while_resting_or_fallback": 0,
     "strongest_braking_mps2": -5.9319,
+    "minimum_gap_m": 1.175
+  },
+  "directional_shift/exhaustive_audit": {
+    "conservation": "passed every time step",
+    "same_lane_overlap": "none",
+    "backward_motion": "none",
+    "loop_counts_recomputed_from_traces": {
+      "N_advance": 128,
+      "N_stopline": 124,
+      "S_advance": 167,
+      "S_stopline": 166,
+      "E_advance": 84,
+      "E_stopline": 79,
+      "W_advance": 82,
+      "W_stopline": 80
+    },
+    "red_light_runs": 0,
+    "all_red_crossings": 0,
+    "yellow_crossings": 17,
+    "conflict_box_both_groups": 0,
+    "green_phases": 24,
+    "greens_beyond_max_green_while_resting_or_fallback": 0,
+    "strongest_braking_mps2": -4.1046,
+    "minimum_gap_m": 1.175
+  },
+  "directional_shift/adaptive_full_audit": {
+    "conservation": "passed every time step",
+    "same_lane_overlap": "none",
+    "backward_motion": "none",
+    "loop_counts_recomputed_from_traces": {
+      "N_advance": 129,
+      "N_stopline": 128,
+      "S_advance": 167,
+      "S_stopline": 167,
+      "E_advance": 82,
+      "E_stopline": 79,
+      "W_advance": 82,
+      "W_stopline": 77
+    },
+    "red_light_runs": 0,
+    "all_red_crossings": 0,
+    "yellow_crossings": 16,
+    "conflict_box_both_groups": 0,
+    "green_phases": 22,
+    "greens_beyond_max_green_while_resting_or_fallback": 0,
+    "strongest_braking_mps2": -4.6849,
     "minimum_gap_m": 1.175
   },
   "detector_fault/fixed_audit": {
@@ -328,6 +420,52 @@
     "strongest_braking_mps2": -5.9319,
     "minimum_gap_m": 1.175
   },
+  "detector_fault/exhaustive_audit": {
+    "conservation": "passed every time step",
+    "same_lane_overlap": "none",
+    "backward_motion": "none",
+    "loop_counts_recomputed_from_traces": {
+      "N_advance": 129,
+      "N_stopline": 126,
+      "S_advance": 167,
+      "S_stopline": 162,
+      "E_advance": 83,
+      "E_stopline": 79,
+      "W_advance": 82,
+      "W_stopline": 81
+    },
+    "red_light_runs": 0,
+    "all_red_crossings": 0,
+    "yellow_crossings": 19,
+    "conflict_box_both_groups": 0,
+    "green_phases": 22,
+    "greens_beyond_max_green_while_resting_or_fallback": 0,
+    "strongest_braking_mps2": -4.1046,
+    "minimum_gap_m": 1.175
+  },
+  "detector_fault/adaptive_full_audit": {
+    "conservation": "passed every time step",
+    "same_lane_overlap": "none",
+    "backward_motion": "none",
+    "loop_counts_recomputed_from_traces": {
+      "N_advance": 128,
+      "N_stopline": 120,
+      "S_advance": 167,
+      "S_stopline": 164,
+      "E_advance": 79,
+      "E_stopline": 74,
+      "W_advance": 79,
+      "W_stopline": 68
+    },
+    "red_light_runs": 0,
+    "all_red_crossings": 0,
+    "yellow_crossings": 18,
+    "conflict_box_both_groups": 0,
+    "green_phases": 27,
+    "greens_beyond_max_green_while_resting_or_fallback": 0,
+    "strongest_braking_mps2": -5.2605,
+    "minimum_gap_m": 1.175
+  },
   "heavy/fixed_audit": {
     "conservation": "passed every time step",
     "same_lane_overlap": "none",
@@ -420,6 +558,52 @@
     "strongest_braking_mps2": -4.1376,
     "minimum_gap_m": 1.175
   },
+  "heavy/exhaustive_audit": {
+    "conservation": "passed every time step",
+    "same_lane_overlap": "none",
+    "backward_motion": "none",
+    "loop_counts_recomputed_from_traces": {
+      "N_advance": 150,
+      "N_stopline": 147,
+      "S_advance": 164,
+      "S_stopline": 158,
+      "E_advance": 144,
+      "E_stopline": 136,
+      "W_advance": 148,
+      "W_stopline": 139
+    },
+    "red_light_runs": 0,
+    "all_red_crossings": 0,
+    "yellow_crossings": 14,
+    "conflict_box_both_groups": 0,
+    "green_phases": 15,
+    "greens_beyond_max_green_while_resting_or_fallback": 0,
+    "strongest_braking_mps2": -3.4232,
+    "minimum_gap_m": 1.1555
+  },
+  "heavy/adaptive_full_audit": {
+    "conservation": "passed every time step",
+    "same_lane_overlap": "none",
+    "backward_motion": "none",
+    "loop_counts_recomputed_from_traces": {
+      "N_advance": 138,
+      "N_stopline": 128,
+      "S_advance": 144,
+      "S_stopline": 134,
+      "E_advance": 127,
+      "E_stopline": 118,
+      "W_advance": 130,
+      "W_stopline": 123
+    },
+    "red_light_runs": 0,
+    "all_red_crossings": 0,
+    "yellow_crossings": 19,
+    "conflict_box_both_groups": 0,
+    "green_phases": 25,
+    "greens_beyond_max_green_while_resting_or_fallback": 0,
+    "strongest_braking_mps2": -6,
+    "minimum_gap_m": 1.1556
+  },
   "detector_fault_fallback_and_recovery": {
     "fixed": {
       "fallback_time_s": 0.0,
@@ -436,6 +620,14 @@
     "adaptive_no_forecast": {
       "fallback_time_s": 237.9,
       "queue_estimate_mae_mean_veh": 0.629
+    },
+    "exhaustive": {
+      "fallback_time_s": 237.9,
+      "queue_estimate_mae_mean_veh": 0.488
+    },
+    "adaptive_full": {
+      "fallback_time_s": 237.9,
+      "queue_estimate_mae_mean_veh": 0.478
     }
   },
   "finite_pulse_clears_under_every_controller": {
@@ -454,6 +646,14 @@
     "adaptive_no_forecast": {
       "vehicles": 76,
       "delay_vehicle_s": 2844.08
+    },
+    "exhaustive": {
+      "vehicles": 76,
+      "delay_vehicle_s": 2458.08
+    },
+    "adaptive_full": {
+      "vehicles": 76,
+      "delay_vehicle_s": 2398.88
     }
   },
   "overload_boundary_accounting_and_detector_zone_saturation": {
@@ -514,6 +714,28 @@
       "minimum_gap_m": {
         "dt_0.1": 1.2169,
         "dt_0.05": 1.2169
+      }
+    },
+    "exhaustive": {
+      "exited_vehicles": {
+        "dt_0.1": 445,
+        "dt_0.05": 445
+      },
+      "total_delay_vehicle_s": {
+        "dt_0.1": 15834.19,
+        "dt_0.05": 15829.18
+      },
+      "green_phases": {
+        "dt_0.1": 25,
+        "dt_0.05": 25
+      },
+      "remaining_boundary_queue": {
+        "dt_0.1": 1,
+        "dt_0.05": 1
+      },
+      "minimum_gap_m": {
+        "dt_0.1": 1.175,
+        "dt_0.05": 1.175
       }
     }
   },

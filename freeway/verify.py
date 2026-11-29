@@ -8,6 +8,9 @@ from .behavior import (VEHICLE_LENGTH_M, Vehicle, courtesy_requests, idm_acceler
 from .model import simulate
 from .test_tmc import verify_tmc
 from .test_ramp import audit_ramp_frames, RampMotionTests
+from .test_newell import NewellTests
+from .test_lmrs import LMRSTests
+from .newell import triangular_capacity_vph
 import unittest
 
 ROOT = Path(__file__).resolve().parent
@@ -109,7 +112,9 @@ def audit_run(config, mode, run):
         assert abs(lc['to_lane'] - lc['from_lane']) == 1
         assert lc['target_follower_acceleration_after_mps2'] >= -safe_braking - 1e-4
         if lc['reason'] == 'closure_merge':
-            assert config['merge_anticipation_m'] <= lc['position_m'] < config['closure_start_m']
+            # LMRS drivers may leave the closing lane as soon as they enter the road.
+            earliest = 0 if config.get('lane_change_model') == 'lmrs' else config['merge_anticipation_m']
+            assert earliest <= lc['position_m'] < config['closure_start_m']
 
     return {'conservation': 'passed every time step',
             'same_lane_overlap': 'none', 'negative_speed': 'none', 'closed_lane_violation': 'none',
@@ -162,6 +167,76 @@ def check_overload(config):
     return m
 
 
+def check_newell(config):
+    """Second model: the same audits with Newell's car-following law.
+
+    Unit tests cover the trajectory shift and the triangular-diagram capacity.
+    The full runs repeat the trajectory, detector and ramp audits for every
+    mode, the finite-pulse test and the time-step comparison.
+    """
+    tests = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(NewellTests))
+    assert tests.wasSuccessful()
+    newell = copy.deepcopy(config)
+    newell['car_following_model'] = 'newell'
+    newell.pop('extra_scenarios', None)
+    report = {'trajectory_shift_capacity_and_obstacle_tests': 'passed'}
+    runs = {}
+    for mode in ['open', 'closure', 'fixed', 'adaptive', 'adaptive_fault']:
+        runs[mode] = simulate(newell, mode)
+        assert runs[mode]['metrics']['car_following_model'] == 'newell'
+        report[mode + '_audit'] = audit_run(newell, mode, runs[mode])
+        audit_ramp_frames(runs[mode], newell)
+    # Same arrivals and the same drivers as the IDM runs.
+    idm = simulate(config, 'closure')
+    assert idm['metrics']['car_following_model'] == 'idm'
+    assert idm['drivers'] == runs['closure']['drivers']
+    assert idm['metrics']['generated_vehicles'] == runs['closure']['metrics']['generated_vehicles']
+    report['same_arrivals_and_drivers_as_idm'] = 'passed'
+    pulse = check_pulse_clears(newell)
+    report['finite_demand_pulse_clears'] = {k: pulse[k] for k in ('generated_vehicles', 'exited_vehicles')}
+    report['closure_time_step_sensitivity'] = check_time_step(newell, runs['closure'])
+    d = newell['driver_distribution']
+    report['analytic_capacity_per_lane_vph_at_mean_parameters'] = round(triangular_capacity_vph(
+        d['desired_speed']['mean'], d['headway']['mean'], d['min_gap']['mean'], VEHICLE_LENGTH_M), 1)
+    return report
+
+
+def check_lmrs(config):
+    """Lane-change model LMRS: unit tests plus the same audits on full runs.
+
+    Two parameter sets are audited: the paper's values, and the late-merge
+    variant in which drivers react to the lane end only 208 m ahead. The
+    two-lane late-merge case once stalled at the lane end and is kept as a
+    regression test.
+    """
+    tests = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(LMRSTests))
+    assert tests.wasSuccessful()
+    report = {'desire_headway_gap_and_cooperation_tests': 'passed'}
+    variants = {'paper_parameters': 'lmrs.json', 'late_merge': 'lmrs_late_merge.json'}
+    for name, file in variants.items():
+        lmrs = json.loads((ROOT / 'configs' / file).read_text(encoding='utf-8'))
+        section = {}
+        modes = ['open', 'closure', 'fixed', 'adaptive', 'adaptive_fault'] if name == 'paper_parameters' else ['closure']
+        for mode in modes:
+            run = simulate(lmrs, mode)
+            assert run['metrics']['lane_change_model'] == 'lmrs'
+            section[mode + '_audit'] = audit_run(lmrs, mode, run)
+            audit_ramp_frames(run, lmrs)
+            if mode == 'closure':
+                closure_run = run
+        pulse = check_pulse_clears(lmrs)
+        section['finite_demand_pulse_clears'] = {k: pulse[k] for k in ('generated_vehicles', 'exited_vehicles')}
+        section['closure_time_step_sensitivity'] = check_time_step(lmrs, closure_run)
+        report[name] = section
+    two_lane = json.loads((ROOT / 'configs' / 'two_lane.json').read_text(encoding='utf-8'))
+    two_lane.update(lane_change_model='lmrs', lmrs=lmrs['lmrs'])
+    m = simulate(two_lane, 'adaptive')['metrics']
+    assert m['remaining_on_road'] < 20, 'Traffic stalled at the lane end'
+    report['two_lane_late_merge_does_not_stall'] = {k: m[k] for k in (
+        'generated_vehicles', 'exited_vehicles', 'remaining_on_road')}
+    return report
+
+
 def verify():
     """Run all checks and write results/freeway/verification.json."""
     from .test_drivers import DriverTests
@@ -188,6 +263,8 @@ def verify():
     report['time_step_note'] = 'Lane/gap event timing is discrete; sensitivity is reported, not forced to match.'
     report['zero_demand_and_missing_measurements'] = check_zero_demand(config)
     report['overload_boundary_accounting'] = check_overload(config)
+    report['second_model_newell'] = check_newell(config)
+    report['lane_change_model_lmrs'] = check_lmrs(config)
 
     output = ROOT.parent / 'results/freeway'
     output.mkdir(parents=True, exist_ok=True)

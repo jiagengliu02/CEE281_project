@@ -1,4 +1,10 @@
 .DS_Store
 __pycache__/
 *.py[cod]
-results/
+results/*
+!results/README.md
+!results/intersection_study/
+results/intersection_study/runs/
+!results/westwood_leconte/
+results/westwood_leconte/*
+!results/westwood_leconte/geometry_review.png

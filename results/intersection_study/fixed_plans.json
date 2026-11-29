@@ -1,0 +1,137 @@
+{
+  "source_sha256": "b514c3407a776d8c6662b2f0f061c6dfb975969f0c208d9f5069374af91068bb",
+  "development_seeds": [
+    101,
+    102
+  ],
+  "plans": {
+    "C": {
+      "common_cycle": {
+        "cycle_s": 120,
+        "ns_split": 0.55,
+        "score_person_s": 81.28400224819762,
+        "all_development_completed": true
+      },
+      "independent_cycle": {
+        "cycle_s": 140,
+        "ns_split": 0.65,
+        "score_person_s": 64.49576735833378,
+        "all_development_completed": true
+      },
+      "candidates": [
+        {
+          "cycle_s": 100,
+          "ns_split": 0.45,
+          "score_person_s": 94.02084504287389,
+          "all_development_completed": true
+        },
+        {
+          "cycle_s": 100,
+          "ns_split": 0.55,
+          "score_person_s": 77.96142775777624,
+          "all_development_completed": true
+        },
+        {
+          "cycle_s": 120,
+          "ns_split": 0.45,
+          "score_person_s": 96.59489056141398,
+          "all_development_completed": true
+        },
+        {
+          "cycle_s": 120,
+          "ns_split": 0.55,
+          "score_person_s": 81.28400224819762,
+          "all_development_completed": true
+        },
+        {
+          "cycle_s": 140,
+          "ns_split": 0.45,
+          "score_person_s": 85.8905900088795,
+          "all_development_completed": true
+        },
+        {
+          "cycle_s": 140,
+          "ns_split": 0.55,
+          "score_person_s": 65.03702178336219,
+          "all_development_completed": true
+        },
+        {
+          "cycle_s": 140,
+          "ns_split": 0.65,
+          "score_person_s": 64.49576735833378,
+          "all_development_completed": true
+        }
+      ]
+    },
+    "S": {
+      "common_cycle": {
+        "cycle_s": 120,
+        "ns_split": 0.55,
+        "score_person_s": 196.2348803682818,
+        "all_development_completed": false
+      },
+      "independent_cycle": {
+        "cycle_s": 140,
+        "ns_split": 0.55,
+        "score_person_s": 149.29124987423307,
+        "all_development_completed": true
+      },
+      "candidates": [
+        {
+          "cycle_s": 100,
+          "ns_split": 0.45,
+          "score_person_s": 297.61783018179466,
+          "all_development_completed": false
+        },
+        {
+          "cycle_s": 100,
+          "ns_split": 0.55,
+          "score_person_s": 280.05573092815297,
+          "all_development_completed": false
+        },
+        {
+          "cycle_s": 100,
+          "ns_split": 0.65,
+          "score_person_s": 284.20952276575025,
+          "all_development_completed": false
+        },
+        {
+          "cycle_s": 120,
+          "ns_split": 0.45,
+          "score_person_s": 206.1336687160255,
+          "all_development_completed": false
+        },
+        {
+          "cycle_s": 120,
+          "ns_split": 0.55,
+          "score_person_s": 196.2348803682818,
+          "all_development_completed": false
+        },
+        {
+          "cycle_s": 120,
+          "ns_split": 0.65,
+          "score_person_s": 203.07028162242796,
+          "all_development_completed": false
+        },
+        {
+          "cycle_s": 140,
+          "ns_split": 0.45,
+          "score_person_s": 167.42899449422262,
+          "all_development_completed": false
+        },
+        {
+          "cycle_s": 140,
+          "ns_split": 0.55,
+          "score_person_s": 149.29124987423307,
+          "all_development_completed": true
+        },
+        {
+          "cycle_s": 140,
+          "ns_split": 0.65,
+          "score_person_s": 151.91095463688364,
+          "all_development_completed": false
+        }
+      ]
+    }
+  }
+}

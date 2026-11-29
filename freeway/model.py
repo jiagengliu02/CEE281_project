@@ -10,8 +10,12 @@ from .observation import BoundaryDetectors, RampObservation, CHANNELS
 from .control import RampController
 from .ramp import RampRoad
 from .drivers import driver_parameters, validate_drivers
+from .lmrs import LMRS
+from .newell import TrajectoryHistory, newell_position
 
 from dataclasses import dataclass
+import hashlib
+import json
 import math
 
 from .behavior import (VEHICLE_LENGTH_M, Vehicle, blocked, courtesy_requests, idm_acceleration, in_merge_zone,
@@ -52,6 +56,12 @@ class FreewaySimulation:
         self.closure = mode != 'open'
         self.dt = config['dt_s']
         self.lanes = config['lanes']
+        # Second car-following model (optional): Newell (2002) instead of IDM.
+        self.newell = config.get('car_following_model', 'idm') == 'newell'
+        self.history = TrajectoryHistory(self.dt)
+        # Lane-change model (optional): LMRS (Schakel et al. 2012) instead of the MOBIL-style rule.
+        self.lmrs = LMRS(config, self.closure) if config.get('lane_change_model', 'mobil') == 'lmrs' else None
+        self.sync, self.coop = {}, {}                   # LMRS: who follows whom in the next lane
 
         self.drivers = {}
         self.vehicles = []
@@ -60,7 +70,7 @@ class FreewaySimulation:
         self.ramp = RampRoad(config)
         self.credit = {'main': 0.0, 'ramp': 0.0}       # fractional arrivals carried over
         self.arrivals = {'main': 0, 'ramp': 0}
-        if mode not in ('open', 'closure', 'fixed', 'adaptive', 'adaptive_fault'):
+        if mode not in ('open', 'closure', 'fixed', 'adaptive', 'adaptive_fault', 'alinea'):
             raise ValueError('Unknown freeway mode')
         faults = config['tmc']['faults'] if mode == 'adaptive_fault' else ()
         self.boundary_detectors = BoundaryDetectors(config['detector_interval_s'], faults)
@@ -108,9 +118,14 @@ class FreewaySimulation:
             self.ramp.advance(self.dt)
             if step % self.lane_change_steps == 0:
                 self.change_lanes(t)
-            self.owed_passage.intersection_update(
-                c.id for c in self.vehicles if c.x < self.c['closure_start_m'] + OWED_PASSAGE_RANGE_M)
-            self.requests = courtesy_requests(self.vehicles, self.c, self.closure, self.owed_passage)
+            if self.lmrs:
+                self.lmrs.relax(self.vehicles, self.dt)
+                self.sync, self.coop = self.lmrs.interactions(self.vehicles)
+                self.requests = {vid: mergers[0] for vid, mergers in self.coop.items()}   # for the viewer
+            else:
+                self.owed_passage.intersection_update(
+                    c.id for c in self.vehicles if c.x < self.c['closure_start_m'] + OWED_PASSAGE_RANGE_M)
+                self.requests = courtesy_requests(self.vehicles, self.c, self.closure, self.owed_passage)
             updates = self.compute_updates(step, t)
             self.apply_updates(updates, t)
             self.check_invariants()
@@ -226,6 +241,8 @@ class FreewaySimulation:
         Merging cars go first, then front to back. Each accepted move updates
         lane occupancy immediately, so two cars cannot claim the same gap.
         """
+        if self.lmrs:
+            return self.change_lanes_lmrs(t)
         priority = sorted(self.vehicles, key=lambda c: (
             not in_merge_zone(c, self.c, self.closure), -c.x, c.id))
         for car in priority:
@@ -255,26 +272,108 @@ class FreewaySimulation:
                 'self_acceleration_after_mps2': round(choice['self_after'], 4),
                 'target_follower_acceleration_after_mps2': round(choice['follower_after'], 4)})
 
+    def may_change_lane(self, car, t):
+        """Shared rule: not just off the ramp, and not within the cooldown."""
+        if car.origin == 'ramp' and car.x < self.c['merge_position_m'] + 45:
+            return False
+        return t - car.lane_change_time >= self.c['lane_change_cooldown_s']
+
+    def change_lanes_lmrs(self, t):
+        """LMRS: compute every driver's desire, then try the strongest first.
+
+        A move happens when the desire reaches d_free and the gap is accepted.
+        Each accepted move updates lane occupancy immediately.
+        """
+        self.lmrs.evaluate(self.vehicles, lambda car: self.may_change_lane(car, t))
+        by_id = {c.id: c for c in self.vehicles}
+        ranked = sorted(self.lmrs.desire.items(), key=lambda item: (-item[1][1], item[0]))
+        for vehicle_id, (target, d) in ranked:
+            if d < self.lmrs.d_free:
+                break
+            car = by_id[vehicle_id]
+            accepted = self.lmrs.gap_accepted(car, target, d, self.vehicles)
+            if accepted is None:
+                continue
+            new_follow, mover_accel, follower_accel = accepted
+            leaving_closing_lane = self.lmrs.route_desire_toward(car, target) > 0
+            self.lmrs.start_relaxation(car, new_follow, d)
+            old_lane = car.lane
+            car.previous_lane, car.lane, car.lane_change_time = old_lane, target, t
+            self.lane_changes.append({'time_s': round(t, 3), 'vehicle_id': car.id,
+                'position_m': round(car.x, 4), 'from_lane': old_lane, 'to_lane': target,
+                'reason': 'closure_merge' if leaving_closing_lane else 'incentive',
+                'self_acceleration_after_mps2': round(mover_accel, 4),
+                'target_follower_acceleration_after_mps2': round(follower_accel, 4),
+                'desire': round(d, 4)})
+
+    def lmrs_acceleration(self, car, lead, lane, step, t):
+        """Car following with the relaxing headway, plus LMRS synchronisation
+        (follow the leader in the target lane) and cooperation (open a gap for
+        a vehicle that wants in). Both brake at most the comfortable rate b."""
+        accel = self.lmrs.acceleration(car, lead, lane)
+        if car.id in self.sync:
+            target = self.lmrs.desire[car.id][0]
+            accel = min(accel, self.lmrs.following(car, self.sync[car.id], target))
+        for merger in self.coop.get(car.id, ()):
+            requested = self.lmrs.following(car, merger, lane)
+            accel = min(accel, requested)
+            if step % self.sample_steps == 0:
+                self.yield_log.append({'time_s': round(t, 3), 'yielding_vehicle_id': car.id,
+                    'merging_vehicle_id': merger.id, 'position_m': round(car.x, 4),
+                    'requested_acceleration_mps2': round(requested, 4),
+                    'applied_acceleration_mps2': round(accel, 4)})
+        return accel
+
     # ------------------------------------------------------------ longitudinal motion
 
     def compute_updates(self, step, t):
         """New (x, v, a) for every car, all computed from the same time-t state."""
         updates = {}
+        if self.newell:
+            self.history.record(step, self.vehicles)
         for lane in range(self.lanes):
             ordered = sorted([c for c in self.vehicles if c.lane == lane], key=lambda c: c.x, reverse=True)
             for i, car in enumerate(ordered):
                 lead = ordered[i - 1] if i else None
-                accel = raw_acceleration(car, lead, lane, self.c, self.closure)
-                if car.id in self.requests:
-                    accel = self.yield_acceleration(car, accel, step, t)
-                accel = max(-self.c['max_braking_mps2'], min(car.max_accel, accel))
-                new_x, new_v = motion(car.x, car.v, accel, self.dt)
+                if self.newell:
+                    new_x, new_v, accel = self.newell_update(car, lead, lane, step, t)
+                else:
+                    if self.lmrs:
+                        accel = self.lmrs_acceleration(car, lead, lane, step, t)
+                    else:
+                        accel = raw_acceleration(car, lead, lane, self.c, self.closure)
+                        if car.id in self.requests:
+                            accel = self.yield_acceleration(car, accel, step, t)
+                    accel = max(-self.c['max_braking_mps2'], min(car.max_accel, accel))
+                    new_x, new_v = motion(car.x, car.v, accel, self.dt)
                 new_x, new_v = self.guard(car, lead, lane, new_x, new_v, updates)
                 if lead:
                     self.min_gap = min(self.min_gap, updates[lead.id][0] - lead.length - new_x)
                 assert not blocked(self.c, lane, new_x, self.closure), 'Vehicle entered closed lane'
                 updates[car.id] = (new_x, new_v, accel)
         return updates
+
+    def newell_update(self, car, lead, lane, step, t):
+        """One Newell step: advance at the desired speed, but stay behind the
+        place the leader occupied one headway (tau) ago, minus d = length + s0.
+
+        The closing lane's end is a standing obstacle, as in the IDM run. A
+        courtesy request can only slow the car further. Speed is the distance
+        covered in the step divided by dt; there are no acceleration bounds.
+        """
+        leader_past_x = None
+        if lead:
+            past_step = step + 1 - car.headway / self.dt      # time t + dt - tau
+            leader_past_x = self.history.position(lead.id, past_step)
+        obstacle = None
+        if self.closure and lane == self.c['closed_lane'] and car.x < lane_end(self.c):
+            obstacle = lane_end(self.c)
+        new_x = newell_position(car, self.dt, leader_past_x, lead.length if lead else 0.0, obstacle)
+        accel = ((new_x - car.x) / self.dt - car.v) / self.dt
+        if car.id in self.requests:
+            accel = self.yield_acceleration(car, accel, step, t)
+        new_v = max(0.0, car.v + accel * self.dt)
+        return car.x + new_v * self.dt, new_v, accel
 
     def yield_acceleration(self, car, accel, step, t):
         """Moderate slowing to open a gap for the merger; never weaker than the
@@ -318,8 +417,12 @@ class FreewaySimulation:
                 if car.x < p <= new_x:
                     detector = self.detectors[(p, car.lane)]
                     detector.count += 1
-                    # Speed at the detector, from constant acceleration over the step.
-                    detector.speed_sum += math.sqrt(max(0, car.v ** 2 + 2 * accel * (p - car.x)))
+                    if self.newell:
+                        # Newell moves at one constant speed within the step.
+                        detector.speed_sum += new_v
+                    else:
+                        # Speed at the detector, from constant acceleration over the step.
+                        detector.speed_sum += math.sqrt(max(0, car.v ** 2 + 2 * accel * (p - car.x)))
             self.traces.append({'time_s': round(t + self.dt, 3), 'vehicle_id': car.id,
                 'origin': car.origin, 'lane_id': car.lane, 'position_m': round(new_x, 4),
                 'speed_mps': round(new_v, 4), 'acceleration_mps2': round(accel, 4)})
@@ -397,10 +500,16 @@ class FreewaySimulation:
                     'mae_veh': sum(r['absolute_error'] for r in rows) / len(rows) if rows else None}
         evaluated = [f for f in self.frames if f['time'] >= self.c['tmc']['evaluation_start_s']
                      and f['estimate']['road_vehicles'] is not None]
+        demand_id = hashlib.sha1(json.dumps(self.c['demand'], sort_keys=True).encode()).hexdigest()[:10]
         metrics = {
+            'scenario_id': self.mode, 'demand_id': demand_id,
+            'seed': self.c.get('driver_distribution', {}).get('seed'),
             'mode': self.mode,
+            'car_following_model': 'newell' if self.newell else 'idm',
+            'lane_change_model': 'lmrs' if self.lmrs else 'mobil',
             'model_version': 'idm-freeway-ramp-motion-3.1' if self.c.get('taper_start_m') is not None else 'idm-freeway-2.0',
-            'controller_version': 'forecast-inventory-meter-1.0' + ('' if self.c['tmc'].get('use_forecast', True) else '-noforecast'),
+            'controller_version': ('alinea-segment-count-1.0' if self.mode == 'alinea' else
+                                   'forecast-inventory-meter-1.0' + ('' if self.c['tmc'].get('use_forecast', True) else '-noforecast')),
             'forecast': scores,
             'fallback_time_s': round(self.fallback_time, 3),
             'road_estimate_mae_veh': (sum(abs(f['estimate']['road_vehicles'] - len(f['vehicles']))
@@ -446,6 +555,12 @@ def simulate(config, mode='closure'):
 
 def validate(c):
     validate_drivers(c)
+    if c.get('car_following_model', 'idm') not in ('idm', 'newell'):
+        raise ValueError("car_following_model must be 'idm' or 'newell'")
+    if c.get('lane_change_model', 'mobil') not in ('mobil', 'lmrs'):
+        raise ValueError("lane_change_model must be 'mobil' or 'lmrs'")
+    if c.get('lane_change_model') == 'lmrs' and c.get('car_following_model') == 'newell':
+        raise ValueError('LMRS needs an acceleration-based car-following model; use it with IDM')
     if c['dt_s'] <= 0 or c['duration_s'] <= 0 or c['lanes'] < 2:
         raise ValueError('Positive time parameters and at least two lanes required')
     for name in ['duration_s', 'frame_interval_s', 'detector_interval_s', 'lane_change_interval_s']:

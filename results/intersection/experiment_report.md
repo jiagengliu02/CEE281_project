@@ -12,6 +12,7 @@ All controllers of a scenario use the same arrival table and driver parameters. 
 | actuated | 401 | 330.17 | -69.66 | 31 / 4 | 4 | 24 | 5.0 | 0.4 | 0 | 0 |
 | adaptive | 403 | 246.27 | 14.23 | 33 / 0 | 6 | 22 | 5.0 | 0.378 | 0 | 0 |
 | adaptive_no_forecast | 373 | 551.19 | -290.69 | 60 / 3 | 4 | 42 | 5.0 | 0.406 | 0 | 0 |
+| exhaustive | 405 | 216.93 | 43.58 | 31 / 0 | 3 | 28 | 5.0 | 0.404 | 0 | 0 |
 
 ## Directional demand shift (`directional_shift`, demand f9e9566a88)
 
@@ -21,6 +22,7 @@ All controllers of a scenario use the same arrival table and driver parameters. 
 | actuated | 431 | 358.31 | 110.64 | 39 / 0 | 6 | 24 | 5.0 | 0.399 | 0 | 0 |
 | adaptive | 432 | 381.75 | 87.20 | 36 / 2 | 6 | 25 | 5.0 | 0.397 | 0 | 0 |
 | adaptive_no_forecast | 391 | 695.57 | -226.63 | 72 / 7 | 19 | 41 | 5.0 | 0.404 | 0 | 0 |
+| exhaustive | 445 | 263.90 | 205.04 | 24 / 1 | 8 | 25 | 5.0 | 0.418 | 0 | 0 |
 
 ## Demand shift with detector faults (`detector_fault`, demand f9e9566a88)
 
@@ -30,6 +32,7 @@ All controllers of a scenario use the same arrival table and driver parameters. 
 | actuated | 414 | 421.43 | 47.52 | 54 / 2 | 9 | 23 | 237.9 | 0.465 | 0 | 0 |
 | adaptive | 445 | 351.59 | 117.35 | 17 / 8 | 7 | 19 | 237.9 | 0.555 | 0 | 0 |
 | adaptive_no_forecast | 405 | 592.90 | -123.96 | 64 / 1 | 20 | 35 | 237.9 | 0.629 | 0 | 0 |
+| exhaustive | 442 | 324.73 | 144.22 | 27 / 1 | 5 | 23 | 237.9 | 0.488 | 0 | 0 |
 
 ## Heavy demand and finite storage (`heavy`, demand e6662d7e90)
 
@@ -39,6 +42,7 @@ All controllers of a scenario use the same arrival table and driver parameters. 
 | actuated | 531 | 1426.02 | 32.49 | 72 / 34 | 40 | 17 | 5.0 | 0.382 | 0 | 0 |
 | adaptive | 484 | 1969.55 | -511.03 | 101 / 52 | 50 | 28 | 5.0 | 0.376 | 0 | 0 |
 | adaptive_no_forecast | 415 | 2376.85 | -918.34 | 117 / 105 | 70 | 38 | 5.0 | 0.374 | 0 | 0 |
+| exhaustive | 578 | 1222.55 | 235.97 | 49 / 10 | 45 | 16 | 5.0 | 0.473 | 0 | 0 |
 
 Notes
 

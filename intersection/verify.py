@@ -1,252 +1,171 @@
-"""Independent checks for the signalized intersection: discharge physics, clearance
-geometry, trajectory audits of every default run, controller constraints and
-time-step sensitivity. Writes results/intersection/verification.json."""
+"""Independent geometric / trajectory checks for the single reconstructed site."""
 import copy
 import json
 import math
 from pathlib import Path
+from .geometry import build_network, inside_polygon, sample, distance
+from .model import simulate, IntersectionSimulation
 
-from freeway.behavior import VEHICLE_LENGTH_M
-from freeway.drivers import driver_parameters
-
-from .control import MODES, webster_plan
-from .model import IntersectionSimulation, SignalVehicle, make_arrivals, simulate, validate
-from .observation import APPROACHES, GROUPS
-from .test_signal import verify_loop
-
-ROOT = Path(__file__).resolve().parent
-GROUP_OF = {a: g for g, members in GROUPS.items() for a in members}
+ROOT=Path(__file__).resolve().parent
 
 
-def standing_queue_config(config, duration=150):
-    c = copy.deepcopy(config)
-    c['duration_s'] = duration
-    c['min_green_s'] = c['max_green_s'] = duration      # NS green for the whole run
-    c['scenarios'] = {'empty': {'label': 'empty', 'demand': [
-        {'start_s': 0, 'rates_vph': {a: 0 for a in APPROACHES}}]}}
-    validate(c)
-    return c
+def rectangle(route,s,length=4.6,width=1.8):
+    x,y,theta=sample(route,s-length/2)
+    u=(math.cos(theta),math.sin(theta));v=(-u[1],u[0])
+    return [(x+u[0]*a+v[0]*b,y+u[1]*a+v[1]*b)
+            for a,b in [(-length/2,-width/2),(length/2,-width/2),(length/2,width/2),(-length/2,width/2)]]
 
 
-def check_saturation_discharge(config, vehicles=25):
-    """Release a standing queue into a permanent green and measure the stop-line headways.
-
-    Saturation flow = 3600 / mean headway of vehicles 5-20; startup lost time is the
-    extra time the first 12 vehicles need beyond 11 saturation headways (HCM style).
-    The configured Webster inputs must match these measurements within 10 %.
-    """
-    c = standing_queue_config(config)
-    sim = IntersectionSimulation(c, 'empty', 'fixed')
-    x = sim.S
-    for i in range(vehicles):
-        p = driver_parameters(c, i)
-        x -= p['min_gap']
-        sim.lanes['N'].append(SignalVehicle(i, 'N', 0, 0, x, 0.0, 0, **p))
-        sim.drivers[i] = p
-        x -= VEHICLE_LENGTH_M
-    sim.arrivals = {'rows': [], 'demand_id': 'standing-queue'}
-    sim.next_arrival = vehicles                         # these vehicles count as generated
-    run = sim.run()
-    times = [r['time_s'] for r in run['crossings'] if r['approach'] == 'N']
-    assert len(times) == vehicles, 'every queued vehicle must discharge'
-    headways = [b - a for a, b in zip(times, times[1:])]
-    saturated = headways[4:20]
-    h = sum(saturated) / len(saturated)
-    flow = 3600 / h
-    lost = times[11] - 11 * h
-    assert abs(flow - config['saturation_flow_vph']) / config['saturation_flow_vph'] < 0.10, (flow, config['saturation_flow_vph'])
-    assert abs(lost - config['startup_lost_s']) < 1.0, (lost, config['startup_lost_s'])
-    assert run['metrics']['safety_interventions'] == 0
-    return {'saturation_headway_s': round(h, 3), 'saturation_flow_vph': round(flow, 1),
-            'configured_saturation_flow_vph': config['saturation_flow_vph'],
-            'startup_lost_time_s': round(lost, 2), 'configured_startup_lost_s': config['startup_lost_s'],
-            'first_12_crossing_times_s': [round(t, 1) for t in times[:12]]}
+def overlap(a,b):
+    for poly in (a,b):
+        for p,q in zip(poly,poly[1:]+poly[:1]):
+            axis=(-(q[1]-p[1]),q[0]-p[0])
+            aa=[v[0]*axis[0]+v[1]*axis[1] for v in a]
+            bb=[v[0]*axis[0]+v[1]*axis[1] for v in b]
+            if max(aa)<=min(bb)+1e-7 or max(bb)<=min(aa)+1e-7:
+                return False
+    return True
 
 
-def check_clearance_intervals(config):
-    """ITE yellow t_r + v/(2b) at the 85th-percentile desired speed; all-red (box + length) / v15."""
-    spec = config['driver_distribution']['desired_speed']
-    v85 = min(spec['max'], spec['mean'] + 1.036 * spec['std'])
-    v15 = max(spec['min'], spec['mean'] - 1.036 * spec['std'])
-    yellow_needed = 1.0 + v85 / (2 * config['yellow_stop_decel_mps2'])
-    all_red_needed = (config['box_length_m'] + VEHICLE_LENGTH_M) / v15
-    # Drivers in this model have no reaction time, so the 1 s term is a margin here.
-    assert config['yellow_s'] >= yellow_needed - 1.0, (config['yellow_s'], yellow_needed)
-    assert config['all_red_s'] >= all_red_needed, (config['all_red_s'], all_red_needed)
-    return {'yellow_ite_s': round(yellow_needed, 2), 'yellow_configured_s': config['yellow_s'],
-            'all_red_needed_s': round(all_red_needed, 2), 'all_red_configured_s': config['all_red_s'],
-            'speeds_used_mps': {'v85': round(v85, 2), 'v15': round(v15, 2)}}
+def intersects_polygon(a,b):
+    """Intersection with a possibly concave curb/median polygon."""
+    if any(inside_polygon(p,b) for p in a) or any(inside_polygon(p,a) for p in b):
+        return True
+    def cross(u,v): return u[0]*v[1]-u[1]*v[0]
+    for p,q in zip(a,a[1:]+a[:1]):
+        u=[q[j]-p[j] for j in (0,1)]
+        for r,s in zip(b,b[1:]+b[:1]):
+            v=[s[j]-r[j] for j in (0,1)];d=cross(u,v)
+            if abs(d)<1e-9:continue
+            w=[r[j]-p[j] for j in (0,1)]
+            t,z=cross(w,v)/d,cross(w,u)/d
+            if 1e-6<t<1-1e-6 and 1e-6<z<1-1e-6:return True
+    return False
 
 
-def check_webster(config):
-    plan = webster_plan(config)
-    assert config['min_green_s'] <= min(plan['green_s'].values()) <= config['max_green_s']
-    capacity = {g: config['saturation_flow_vph'] * (plan['green_s'][g] - config['startup_lost_s'] + config['yellow_used_s']) / plan['cycle_s']
-                for g in GROUPS}
-    for g in GROUPS:
-        assert capacity[g] > max(config['fixed_plan']['design_demand_vph'][a] for a in GROUPS[g]), 'plan cannot serve design demand'
-    return {**plan, 'approach_capacity_vph': {g: round(v, 1) for g, v in capacity.items()}}
+def audit_scene(n,c):
+    errors=[];footprints=0;max_heading_jump=0
+    forbidden=n['medians']+[p['polygon'] for p in n.get('scene',{}).get('parking',[])]
+    for r in n['routes']:
+        for i in range(1,len(r['points'])-1):
+            a,b,d=r['points'][i-1:i+2]
+            x=math.atan2(b[1]-a[1],b[0]-a[0]);y=math.atan2(d[1]-b[1],d[0]-b[0])
+            jump=abs((y-x+math.pi)%(2*math.pi)-math.pi)
+            max_heading_jump=max(max_heading_jump,math.degrees(jump))
+            if jump>math.radians(7):errors.append(('abrupt_path_heading',r['id'],i,math.degrees(jump)))
+        for i in range(24,int(r['length']*4)-4):
+            box=rectangle(r,i/4,c['dynamics']['vehicle_length_m'],c['dynamics']['vehicle_width_m']);footprints+=1
+            for index,zone in enumerate(forbidden):
+                if intersects_polygon(box,zone):
+                    errors.append(('vehicle_route_hits_island_or_parking',r['id'],round(i/4,2),index))
+    return {'errors':errors,'footprints_checked':footprints,'max_heading_step_deg':round(max_heading_jump,3)}
 
 
-def phase_at(phases, t, approach):
-    for p in phases:
-        if p['start_s'] - 1e-9 <= t < p['end_s'] + 1e-9:
-            if GROUP_OF[approach] == p['group'] and p['stage'] in ('green', 'yellow'):
-                return p['stage']
-            return 'all_red' if p['stage'] == 'all_red' else 'red'
-    raise AssertionError('time outside phase timeline')
-
-
-def audit_run(config, run):
-    """Re-derive loop counts, crossings, overlaps and signal compliance from the raw logs."""
-    m = run['metrics']
-    S = config['approach_length_m']
-    advance = S - config['advance_detector_m']
-    counts = {(a, s): 0 for a in APPROACHES for s in ('advance', 'stopline')}
-    previous, by_time = {}, {}
-    for row in run['traces']:
-        vid, a, x = row['vehicle_id'], row['approach'], row['position_m']
-        old = previous.get(vid, 0.0)
-        assert x >= old - 1e-6, 'Vehicle moved backward'
-        assert row['speed_mps'] >= 0
-        counts[(a, 'advance')] += int(old < advance <= x)
-        counts[(a, 'stopline')] += int(old < S <= x)
-        previous[vid] = x
-        by_time.setdefault((row['time_s'], a), []).append(x)
-    for positions in by_time.values():
-        positions.sort()
-        assert all(b - a >= VEHICLE_LENGTH_M - 1e-3 for a, b in zip(positions, positions[1:])), 'Same-lane overlap'
-    for (a, s), n in counts.items():
-        measured = sum(o['count'] or 0 for o in run['observations'] if o['sensor_id'] == f'{a}_{s}')
-        missing = sum(o['quality_flag'] == 'missing' for o in run['observations'] if o['sensor_id'] == f'{a}_{s}')
-        if not missing:
-            assert n == measured, (a, s, n, measured)
-    # Stop-line crossings versus the independent phase timeline.
-    red_runs = all_red = 0
-    for row in run['crossings']:
-        phase = phase_at(run['phases'], row['time_s'] - config['dt_s'], row['approach'])
-        if phase == 'red':
-            red_runs += 1
-        elif phase == 'all_red':
-            all_red += 1
-    assert red_runs == 0 and m['red_light_runs'] == 0, red_runs
-    assert all_red == m['all_red_crossings'], (all_red, m['all_red_crossings'])
-    # Conflict box occupancy from traces: never both groups inside.
-    box_end = S + config['box_length_m']
-    occupancy = {}
-    for row in run['traces']:
-        x = row['position_m']
-        if S <= x < box_end + VEHICLE_LENGTH_M and x - VEHICLE_LENGTH_M < box_end:
-            occupancy.setdefault(row['time_s'], set()).add(GROUP_OF[row['approach']])
-    assert all(len(g) == 1 for g in occupancy.values()), 'both groups inside the conflict box'
-    assert m['conflict_box_steps_with_both_groups'] == 0
-    # Phase timeline: min green, clearance durations, two-phase alternation.
-    phases = run['phases']
-    for p, q in zip(phases, phases[1:]):
-        length = p['end_s'] - p['start_s']
-        if p['stage'] == 'yellow':
-            assert abs(length - config['yellow_s']) < 1e-6 and q['stage'] == 'all_red'
-        elif p['stage'] == 'all_red':
-            assert abs(length - config['all_red_s']) < 1e-6 and q['stage'] == 'green' and q['group'] != p['group']
-        else:
-            assert q['stage'] == 'yellow' and length >= config['min_green_s'] - 1e-6, length
-            if m['mode'] == 'fixed':
-                assert abs(length - m['fixed_plan']['green_s'][p['group']]) < 1e-6
-    greens = [p for p in phases if p['stage'] == 'green' and p is not phases[-1]]
-    long_greens = [p for p in greens if p['end_s'] - p['start_s'] > config['max_green_s'] + 1e-6]
-    for p in long_greens:   # only allowed while resting without an opposing call or in fallback
-        reasons = {r['reason'] for r in run['control_log'] if p['start_s'] <= r['issue_time_s'] < p['end_s']}
-        assert reasons & {'rest_no_opposing_call', 'fallback_fixed'}, reasons
-    assert m['safety_interventions'] == 0
-    return {'conservation': 'passed every time step', 'same_lane_overlap': 'none', 'backward_motion': 'none',
-            'loop_counts_recomputed_from_traces': {f'{a}_{s}': n for (a, s), n in counts.items()},
-            'red_light_runs': red_runs, 'all_red_crossings': all_red, 'yellow_crossings': m['yellow_crossings'],
-            'conflict_box_both_groups': 0, 'green_phases': len(greens),
-            'greens_beyond_max_green_while_resting_or_fallback': len(long_greens),
-            'strongest_braking_mps2': m['strongest_braking_mps2'], 'minimum_gap_m': m['minimum_gap_m']}
-
-
-def check_fault_fallback(runs):
-    """Responsive controllers must fall back during the declared faults and recover afterwards."""
-    report = {}
-    for mode in MODES:
-        run = runs[('detector_fault', mode)]
-        fallback = [r for r in run['control_log'] if r['fallback']]
-        in_window = [r for r in fallback if 360 <= r['issue_time_s'] < 480 + 5]
-        if mode == 'fixed':
-            assert not fallback
-        else:
-            assert in_window, 'no fallback during the missing-report window'
-            after = [r for r in run['control_log'] if r['issue_time_s'] > 700]
-            assert after and not any(r['fallback'] for r in after), 'fallback did not clear after the faults'
-        report[mode] = {'fallback_time_s': run['metrics']['fallback_time_s'],
-                        'queue_estimate_mae_mean_veh': run['metrics']['queue_estimate_mae_mean_veh']}
-    return report
-
-
-def check_pulse_clears(config):
-    c = copy.deepcopy(config)
-    c['duration_s'] = 400
-    c['scenarios'] = {'pulse': {'label': 'pulse', 'demand': [
-        {'start_s': 0, 'rates_vph': {a: 600 for a in APPROACHES}},
-        {'start_s': 120, 'rates_vph': {a: 0 for a in APPROACHES}}]}}
-    out = {}
-    for mode in MODES:
-        m = simulate(c, 'pulse', mode)['metrics']
-        assert m['generated_vehicles'] == m['exited_vehicles'] > 0, (mode, m['generated_vehicles'], m['exited_vehicles'])
-        assert m['remaining_on_road'] == m['remaining_boundary_queue'] == 0
-        out[mode] = {'vehicles': m['generated_vehicles'], 'delay_vehicle_s': m['total_delay_vehicle_s']}
-    return out
-
-
-def check_overload(config):
-    c = copy.deepcopy(config)
-    c['duration_s'] = 300
-    c['scenarios'] = {'overload': {'label': 'overload', 'demand': [
-        {'start_s': 0, 'rates_vph': {a: 2400 for a in APPROACHES}}]}}
-    m = simulate(c, 'overload', 'adaptive')['metrics']
-    assert m['remaining_boundary_queue'] > 0, 'unmet demand must be kept at the boundary'
-    assert m['safety_interventions'] == 0 and m['red_light_runs'] == 0
-    assert max(m['max_zone_vehicles_by_approach'].values()) <= math.ceil(config['advance_detector_m'] / VEHICLE_LENGTH_M) + 1
-    return {'remaining_boundary_queue': m['remaining_boundary_queue'],
-            'max_boundary_queue_by_approach': m['max_boundary_queue_by_approach'],
-            'max_zone_vehicles_by_approach': m['max_zone_vehicles_by_approach']}
-
-
-def check_time_step(config, coarse):
-    fine = copy.deepcopy(config)
-    fine['dt_s'] /= 2
-    out = {}
-    for mode in ('fixed', 'adaptive'):
-        run = simulate(fine, 'directional_shift', mode)
-        assert run['metrics']['safety_interventions'] == 0
-        keys = ('exited_vehicles', 'total_delay_vehicle_s', 'green_phases', 'remaining_boundary_queue', 'minimum_gap_m')
-        out[mode] = {k: {f"dt_{config['dt_s']}": coarse[('directional_shift', mode)]['metrics'][k],
-                         f"dt_{fine['dt_s']}": run['metrics'][k]} for k in keys}
-    return out
+def audit_run(run):
+    n=run['network'];c=run['config'];errors=[];checked=0
+    max_count=0;previous_peds={};previous_t=0
+    for frame in run['frames']:
+        cars=frame['cars'];max_count=max(max_count,len(cars))
+        if frame['generated'] != frame['exited']+len(cars)+frame['boundary']:
+            errors.append(('vehicle_conservation',frame['t']))
+        if frame['ped_generated'] != frame['ped_exited']+len(frame['peds']):
+            errors.append(('pedestrian_conservation',frame['t']))
+        for ped in frame['peds']:
+            if ped[0] in previous_peds:
+                old=previous_peds[ped[0]]
+                p=sample(n['ped_paths'][ped[1]],ped[2])
+                q=sample(n['ped_paths'][old[1]],old[2])
+                if distance(p[:2],q[:2])>max(c['dynamics']['ped_speed_mps'])*(frame['t']-previous_t)+.01:
+                    errors.append(('pedestrian_position_jump',frame['t'],ped[0]))
+        previous_peds={p[0]:p for p in frame['peds']};previous_t=frame['t']
+        boxes=[]
+        for car in cars:
+            route=n['routes'][car[1]]
+            box=rectangle(route,car[2],c['dynamics']['vehicle_length_m'],c['dynamics']['vehicle_width_m'])
+            boxes.append(box)
+            # Allow the vehicle to straddle the open simulation boundaries.
+            if 6 < car[2] < route['length']-1:
+                for vertex in box:
+                    if not inside_polygon(vertex,n['road_outline']):
+                        errors.append(('vehicle_outside_pavement',frame['t'],car[0],route['id'],vertex))
+                        break
+        for i,a in enumerate(cars):
+            pa=sample(n['routes'][a[1]],a[2])
+            for j in range(i+1,len(cars)):
+                b=cars[j];pb=sample(n['routes'][b[1]],b[2])
+                if distance(pa[:2],pb[:2])<7:
+                    checked+=1
+                    if overlap(boxes[i],boxes[j]):
+                        errors.append(('vehicle_overlap',frame['t'],a[0],b[0]))
+        if frame['stage'] in ('PED_WALK','PED_CLEAR'):
+            for car in cars:
+                r=n['routes'][car[1]]
+                if r['stop_s'] < car[2] < r['connector_end_s']+c['dynamics']['vehicle_length_m']:
+                    errors.append(('vehicle_in_ped_phase',frame['t'],car[0]))
+    for crossing in run['crossings']:
+        r=next(r for r in n['routes'] if r['id']==crossing['route'])
+        if crossing['stage'] not in (r['group']+'_GREEN',r['group']+'_YELLOW'):
+            errors.append(('red_crossing',crossing))
+    return {'errors':errors,'frames_audited':len(run['frames']),'close_vehicle_pairs_checked':checked,
+            'max_simultaneous_vehicles':max_count}
 
 
 def verify():
-    config = json.loads((ROOT / 'configs/default.json').read_text())
-    validate(config)
-    report = {'unit_and_loop_tests': verify_loop(),
-              'saturation_discharge': check_saturation_discharge(config),
-              'clearance_intervals': check_clearance_intervals(config),
-              'webster_fixed_plan': check_webster(config)}
-    runs = {}
-    for scenario in config['scenarios']:
-        arrivals = make_arrivals(config, config['scenarios'][scenario])
-        for mode in MODES:
-            runs[(scenario, mode)] = simulate(config, scenario, mode, arrivals)
-            report[f'{scenario}/{mode}_audit'] = audit_run(config, runs[(scenario, mode)])
-    report['detector_fault_fallback_and_recovery'] = check_fault_fallback(runs)
-    report['finite_pulse_clears_under_every_controller'] = check_pulse_clears(config)
-    report['overload_boundary_accounting_and_detector_zone_saturation'] = check_overload(config)
-    report['time_step_sensitivity_directional_shift'] = check_time_step(config, runs)
-    report['time_step_note'] = ('Signal timing, loop reports and stop decisions are discrete events; '
-                                'sensitivity is reported, not forced to match.')
-    output = ROOT.parent / 'results/intersection'
-    output.mkdir(parents=True, exist_ok=True)
-    (output / 'verification.json').write_text(json.dumps(report, indent=2))
-    print('Intersection discharge, clearance, trajectory and controller audits passed.')
-    return True
+    c=json.loads((ROOT/'configs/default.json').read_text());n=build_network(c)
+    scene=audit_scene(n,c);errors=scene['errors'][:]
+    expected={'N':(4,2),'S':(3,2),'E':(2,1),'W':(2,1)}
+    for a,(incoming,outgoing) in expected.items():
+        arm=n['approaches'][a]
+        if (arm['incoming_count'],arm['outgoing_count'])!=(incoming,outgoing):
+            errors.append(('lane_count',a))
+    for route in n['routes']:
+        for i in range(1,200):
+            p=sample(route,route['length']*i/200)
+            if not inside_polygon(p[:2],n['road_outline']):
+                errors.append(('route_outside_pavement',route['id'],i))
+        if not 0 < route['stop_s'] < route['connector_end_s'] < route['length']:
+            errors.append(('route_order',route['id']))
+    for i,row in enumerate(n['conflicts']):
+        for j,v in enumerate(row):
+            if v!=n['conflicts'][j][i]:errors.append(('asymmetric_conflict',i,j))
+    # Audit each simulation step, not only the half-second viewer samples.
+    c['frame_interval_s']=c['dt_s']
+    run=simulate(c);audit=audit_run(run);errors+=audit['errors']
+    if run['metrics']['red_light_violations'] or run['metrics']['ped_vehicle_conflict_steps']:
+        errors.append(('runtime_violation',run['metrics']))
+    # Signal timings can change elapsed clearance, but must preserve ordering.
+    stages=[p['stage'] for p in run['phases']]
+    required=['NS_GREEN','NS_YELLOW','NS_CLEAR','EW_GREEN','EW_YELLOW','EW_CLEAR','PED_WALK','PED_CLEAR']
+    if any(s!=required[i%8] for i,s in enumerate(stages)):
+        errors.append(('phase_order',stages))
+    empty=copy.deepcopy(c);empty['duration_s']=20
+    empty['demand']['vehicle_vph']={a:0 for a in 'NSEW'};empty['demand']['pedestrians_per_hour']=0
+    zero=simulate(empty)
+    if zero['metrics']['generated'] or zero['metrics']['ped_generated']:
+        errors.append(('zero_demand',zero['metrics']))
+    # The random demonstration need not serve every rare turn. Exercise each of
+    # the 14 lane-to-lane routes independently, with no other traffic.
+    route_smoke=[]
+    for route in n['routes']:
+        fixture=copy.deepcopy(empty);fixture['duration_s']=90
+        sim=IntersectionSimulation(fixture)
+        sim.arrivals=[{'time':0.0,'route':route['index'],'id':0}]
+        one=sim.run();one_audit=audit_run(one)
+        passed=one['metrics']['exited']==1 and not one_audit['errors']
+        route_smoke.append({'route':route['id'],'passed':passed})
+        if not passed:
+            errors.append(('single_route_fixture',route['id'],one['metrics'],one_audit['errors'][:2]))
+    result={'passed':not errors,'geometry':{'incoming_lanes':len(n['lanes']),'vehicle_paths':len(n['routes']),
+             'pedestrian_directions':len(n['ped_paths'])},'trajectory_audit':{k:v for k,v in audit.items() if k!='errors'},
+             'scene_audit':{k:v for k,v in scene.items() if k!='errors'},
+             'single_route_checks':route_smoke,
+             'metrics':run['metrics'],'error_count':len(errors),'first_errors':errors[:25],
+             'scope':'Geometric/motion consistency of stage-one baseline; not empirical validation.'}
+    out=ROOT.parent/'results/westwood_leconte';out.mkdir(parents=True,exist_ok=True)
+    (out/'verification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+    print(json.dumps(result,ensure_ascii=False,indent=2))
+    return result['passed']
+
+
+if __name__=='__main__':
+    raise SystemExit(0 if verify() else 1)

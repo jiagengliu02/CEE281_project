@@ -1,0 +1,174 @@
+{
+  "origin": {
+    "lat": 34.0636833,
+    "lon": -118.445359
+  },
+  "coordinates": "x east, y north, meters; equirectangular at origin",
+  "osm_file": "openstreetmap.xml",
+  "osm_api_url": "https://www.openstreetmap.org/api/0.6/map?bbox=-118.4470,34.0620,-118.4440,34.0650",
+  "measured_crosswalk_endpoints": {
+    "NW": {
+      "osm_node": "7550855615",
+      "lat": 34.0637926,
+      "lon": -118.445525,
+      "xy_m": [
+        -15.31,
+        12.17
+      ]
+    },
+    "NE": {
+      "osm_node": "7550855614",
+      "lat": 34.063789,
+      "lon": -118.445198,
+      "xy_m": [
+        14.85,
+        11.77
+      ]
+    },
+    "SE": {
+      "osm_node": "7550855613",
+      "lat": 34.0635725,
+      "lon": -118.445202,
+      "xy_m": [
+        14.48,
+        -12.33
+      ]
+    },
+    "SW": {
+      "osm_node": "7550855616",
+      "lat": 34.0635797,
+      "lon": -118.4455226,
+      "xy_m": [
+        -15.09,
+        -11.53
+      ]
+    },
+    "N_signal": {
+      "osm_node": "13418472842",
+      "lat": 34.0638459,
+      "lon": -118.4454241,
+      "xy_m": [
+        -6.0,
+        18.1
+      ]
+    },
+    "S_signal": {
+      "osm_node": "13418472841",
+      "lat": 34.0635157,
+      "lon": -118.4452935,
+      "xy_m": [
+        6.04,
+        -18.66
+      ]
+    },
+    "W_signal": {
+      "osm_node": "7567809478",
+      "lat": 34.0636809,
+      "lon": -118.4455907,
+      "xy_m": [
+        -21.37,
+        -0.27
+      ]
+    },
+    "E_signal": {
+      "osm_node": "7567809477",
+      "lat": 34.0636838,
+      "lon": -118.4451374,
+      "xy_m": [
+        20.44,
+        0.06
+      ]
+    }
+  },
+  "approaches": {
+    "N": {
+      "incoming_direction": "southbound",
+      "lanes_inbound": 4,
+      "inbound_lanes_driver_left_to_right": [
+        "L",
+        "T",
+        "T",
+        "R"
+      ],
+      "lanes_outbound": 2,
+      "source_way": 763033296,
+      "evidence": "OSM turn:lanes left|none|none|right, corroborated aerial. OSM lane update 2025-12-30.",
+      "approx_stopline_y_m": 18.1,
+      "bike_note": "Cycleway right=track on upstream approach, location near right-turn lane needs street-level confirmation."
+    },
+    "S": {
+      "incoming_direction": "northbound",
+      "lanes_inbound": 3,
+      "inbound_lanes_driver_left_to_right": [
+        "L",
+        "T",
+        "T+R"
+      ],
+      "lanes_outbound": 2,
+      "source_way": 398422367,
+      "evidence": "OSM lanes3, turn:lanes left||; aerial confirms3 lanes with obscured right-side arrow. T+R sharing inferred, NOT fully verified.",
+      "approx_stopline_y_m": -18.7,
+      "bike_note": "OSM cycleway both=no south of intersection; do not draw green bike lane on this leg."
+    },
+    "W": {
+      "incoming_direction": "eastbound",
+      "lanes_inbound": 2,
+      "inbound_lanes_driver_left_to_right": [
+        "L",
+        "T+R"
+      ],
+      "lanes_outbound": 1,
+      "source_way": 197409443,
+      "evidence": "Aerial visible left pocket and one through/right approach lane, one outbound lane. OSM lanes2 describes corridor, omits local turn bay. Right sharing inferred.",
+      "approx_stopline_x_m": -21.4,
+      "bike_note": "OSM cycleway lane; avoid claiming protected cycle track."
+    },
+    "E": {
+      "incoming_direction": "westbound",
+      "lanes_inbound": 2,
+      "inbound_lanes_driver_left_to_right": [
+        "L",
+        "T+R"
+      ],
+      "lanes_outbound": 1,
+      "source_way": 1373642485,
+      "evidence": "Aerial shows center left pocket taper/marking and one through/right lane plus curb parking, one outbound lane. Right sharing inferred.",
+      "approx_stopline_x_m": 20.5,
+      "bike_note": "OSM cycleway lane; bike markings tree-shadowed."
+    }
+  },
+  "geometry_notes": [
+    "Roads are close to cardinal, not dramatically skewed. Le Conte through center bends about 1 degree; Westwood roughly N/S.",
+    "Use ~30m E-W and24m N-S rectangle between crossing corner nodes. Crosswalk lengths derived from OSM approx30m across N/S legs and24m across E/W legs; diagonals approx38.5m.",
+    "Curb lines and turn bay lengths are approximate, photo shadows hide south leg. Lane widths can use3.2m as design assumption, not measured.",
+    "North upstream paved width visually~23m; LeConte paved curb width~17m including bike/parking strips.",
+    "Imagery has8.47m reported absolute accuracy; preserve relative placement but do not claim survey accuracy."
+  ],
+  "signal_notes": [
+    "Scramble all-vehicle red pedestrian stage confirmed official UCLA page2017 and OSM diagonal crossing ways807710036/37.",
+    "2021 city-filed council minutes report requested left-turn arrows at Westwood/LeConte had not progressed. Cannot assert current protected left phases.",
+    "As baseline use permissive left with actual opposing/receiving conflict checks if allowed in project; clearly mark cycle/green seconds provisional.",
+    "2026 UCLA announced future landscaping/medians planned2028, do not model as current."
+  ],
+  "sources": [
+    {
+      "url": "https://healthy.ucla.edu/do-scramble-crosswalks-really-save-lives/",
+      "date": "2017-05-09",
+      "supports": "exclusive scramble phase"
+    },
+    {
+      "url": "https://cityclerk.lacity.org/onlinedocs/2009/09-0969-s3_CIS_04022021083126_04-02-2021.pdf",
+      "date": "2021-04-02 filing",
+      "supports": "no assumed protected-left arrows"
+    },
+    {
+      "url": "https://adminvc.ucla.edu/westwood-plaza-receives-much-needed-upgrades",
+      "supports": "north leg cycle facilities and resurfacing"
+    },
+    {
+      "url": "https://sustain.ucla.edu/2026/10/28/1-014m-design-grant-for-ucla-stormwater-project-approved-by-l-a-countymore-gardens-bike-lanes-and-flood-diversion-from-potential-stormwater-project/",
+      "date": "2026-10-28",
+      "supports": "future medians/buildouts not existing"
+    }
+  ]
+}

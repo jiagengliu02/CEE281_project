@@ -1,6 +1,6 @@
-# Five-stage ramp-control experiment
+# Five-stage ramp-control experiment (3 lanes)
 
-Same deterministic demand and per-vehicle driver parameters in all modes. Only open has no lane closure; compare closure/fixed/adaptive for control effects.
+Same deterministic demand and per-vehicle driver parameters in all modes of one road layout (extra layouts such as the two-lane road use their own scaled demand). Only open has no lane closure; compare closure/fixed/adaptive for control effects.
 
 | Mode | Departures | Total delay (veh.min) | Residual main / ramp / road (veh) | Fallback (s) |
 |---|---:|---:|---:|---:|
@@ -9,8 +9,21 @@ Same deterministic demand and per-vehicle driver parameters in all modes. Only o
 | fixed | 367 | 239.74 | 0 / 16 / 57 | 0.0 |
 | adaptive | 372 | 208.39 | 0 / 16 / 52 | 30.0 |
 | adaptive_fault | 369 | 215.45 | 0 / 16 / 55 | 134.9 |
+| two_lane_closure | 173 | 109.86 | 0 / 1 / 13 | 0.0 |
+| two_lane_fixed | 180 | 64.10 | 0 / 1 / 6 | 0.0 |
+| two_lane_adaptive | 180 | 49.65 | 0 / 1 / 6 | 30.0 |
 
-Adaptive delay minus fixed delay: -31.35 veh.min (positive means worse).
+3-lane: fixed metering delay minus unmetered closure delay: 36.37 veh.min (positive means worse).
+
+3-lane: adaptive metering delay minus unmetered closure delay: 5.02 veh.min (positive means worse).
+
+3-lane: adaptive delay minus fixed delay: -31.35 veh.min (positive means worse).
+
+Two-lane: fixed metering delay minus unmetered closure delay: -45.76 veh.min (positive means worse).
+
+Two-lane: adaptive metering delay minus unmetered closure delay: -60.21 veh.min (positive means worse).
+
+Two-lane: adaptive delay minus fixed delay: -14.45 veh.min (positive means worse).
 
 Forecasts actively change adaptive release intervals. Conservation estimates use measured cumulative boundary counters; the controller never sees true queues or future demand. Forecasts are evaluated on matched issue times and complete 30-second horizons, after the declared evaluation start.
 

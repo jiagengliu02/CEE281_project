@@ -82,6 +82,13 @@
   "courtesy_start_urgency": 0.35,
   "ramp_length_m": 200,
   "ramp_desired_speed_mps": 12,
+  "extra_scenarios": [
+    {
+      "name": "two_lane",
+      "label": "Two-lane",
+      "config": "two_lane.json"
+    }
+  ],
   "driver_distribution": {
     "seed": 281,
     "desired_speed": {

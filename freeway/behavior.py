@@ -54,11 +54,12 @@ def motion(x, v, a, dt):
     return x + v * dt + .5 * a * dt * dt, max(0.0, v + a * dt)
 
 
-def raw_acceleration(car, lead, lane, config, closure):
+def raw_acceleration(car, lead, lane, config, closure, headway=None):
     """Unclipped IDM acceleration of `car` in `lane` behind `lead`.
 
     Before the closure, the closed lane ends in a standing obstacle at
     the usable taper end (a physical lane end, not a lower speed limit).
+    `headway` replaces the driver's normal time headway when given (LMRS).
     """
     gap = lead.x - lead.length - car.x if lead else FREE_ROAD_GAP_M
     lead_v = lead.v if lead else car.v
@@ -67,7 +68,8 @@ def raw_acceleration(car, lead, lane, config, closure):
         if obstacle_gap < gap:
             gap, lead_v = obstacle_gap, 0.0
     return idm_acceleration(car.v, gap, car.v - lead_v, car.desired_speed,
-                            car.headway, car.min_gap, car.max_accel, car.comfortable_braking)
+                            car.headway if headway is None else headway,
+                            car.min_gap, car.max_accel, car.comfortable_braking)
 
 
 # ---------------------------------------------------------------- road geometry

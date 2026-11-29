@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Westwood and Le Conte crossing comparison</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#223744;background:#f4f6f4;margin:0}main{max-width:1300px;margin:auto;padding:24px}h1{font-size:clamp(1.4rem,4vw,2.2rem);line-height:1.1}p{max-width:78ch}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{background:white;border:1px solid #c8d1d0;border-radius:6px;overflow:hidden}h2,output{display:block;margin:.65rem 1rem;font-size:1.05rem}canvas{display:block;width:100%;aspect-ratio:1.2;background:#e4ebdf}.transport{display:flex;align-items:center;gap:14px;margin:20px 0;flex-wrap:wrap}input{flex:1;min-width:130px}button,select{font:inherit;padding:5px 14px}button{background:#1e4953;color:white;border:0;border-radius:4px}.key{font-size:.88rem;color:#455660}.time{font-variant-numeric:tabular-nums;min-width:4em}@media(max-width:680px){main{padding:12px}.pair{grid-template-columns:1fr}canvas{max-height:43vh}h2,output{font-size:.88rem}}
+</style>
+<main><h1>Westwood and Le Conte crossing comparison</h1><p>Both plans serve the same arrivals from the five-minute mark. Demand is 1,260 vehicles and 600 pedestrians per hour, with 20% right turns and 35% diagonal trips. Both use a nominal 120-second cycle.</p>
+<div class="transport"><button id="play">Play</button><label for="clock">Time</label><input id="clock" type="range" min="0" max="300" value="0" step="1"><span id="time" class="time"></span><select id="speed" aria-label="Playback speed"><option>1</option><option selected>4</option><option>8</option></select>×</div>
+<div class="pair"><section><h2>Concurrent crossings</h2><canvas id="C"></canvas><output id="Cstate"></output></section><section><h2>Exclusive scramble</h2><canvas id="S"></canvas><output id="Sstate"></output></section></div>
+<p class="key">Blue vehicles • gold waiting pedestrians • green walking pedestrians. Green crosswalk lines show where a pedestrian can start crossing. The displayed queue includes vehicles waiting to enter the modeled approaches.</p></main>
+<script id="data" type="application/json">__PAYLOAD__</script><script>
+const data=JSON.parse(document.querySelector('#data').textContent),net=data.network, clock=document.querySelector('#clock'),play=document.querySelector('#play');
+let timer=null;
+function locationAt(path,s){
+ const a=path.s;let lo=0,hi=a.length-1;
+ while(lo+1<hi){const m=(lo+hi)>>1;if(a[m]>s)hi=m;else lo=m}
+ const p=path.points[lo],q=path.points[lo+1],f=(s-a[lo])/(a[lo+1]-a[lo]);
+ return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,Math.atan2(q[1]-p[1],q[0]-p[0])];
+}
+function render(scheme,i){
+ const el=document.getElementById(scheme),box=el.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ const w=box.width,h=box.height;el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);
+ const ctx=el.getContext('2d'),scale=Math.min(w/124,h/108),frame=data[scheme][i];ctx.setTransform(dpr*scale,0,0,-dpr*scale,w*dpr/2,h*dpr/2);
+ function path(points,color,width,closed=false,dash=[]){ctx.beginPath();points.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));if(closed){ctx.closePath();ctx.fillStyle=color;ctx.fill()}else{ctx.setLineDash(dash);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();ctx.setLineDash([])}}
+ path(net.road_outline,'#515d60',0,true);for(const p of net.medians)path(p,'#b6b495',0,true);
+ for(const m of net.lane_markings)path(m.points,m.color==='yellow'?'#f9d783':'#e8e6d9',Math.max(.17,m.width_m),false,m.dash_m);
+ for(const p of net.ped_paths){if(p.id.endsWith('_rev')||(scheme==='C'&&p.diagonal))continue;const open=frame.ped_walk_paths.includes(p.index);path(p.points,open?'#8adead':'#c2c5b9',open?.62:.26,false,open?[]:[.7,.6]);}
+ for(const car of frame.cars){const [x,y,a]=locationAt(net.routes[car[1]],car[2]-2.3);ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle='#9dd7ff';ctx.fillRect(-2.3,-.9,4.6,1.8);ctx.restore();}
+ for(const p of frame.peds){const [x,y]=locationAt(net.ped_paths[p[1]],p[2]);ctx.beginPath();ctx.arc(x,y,.68,0,2*Math.PI);ctx.fillStyle=p[4]?'#54f297':'#ffbd56';ctx.fill()}
+ document.getElementById(scheme+'state').textContent=frame.stage.replaceAll('_',' ')+' · '+Object.values(frame.queues).reduce((a,b)=>a+b,0)+' vehicles queued · '+frame.peds.filter(p=>!p[4]).length+' people waiting';
+}
+function draw(){const i=Number(clock.value);for(const scheme of ['C','S'])render(scheme,i);document.querySelector('#time').textContent=(300+i)+' s'}
+function stop(){clearInterval(timer);timer=null;play.textContent='Play'}
+play.onclick=()=>{if(timer){stop();return}if(+clock.value===300)clock.value=0;play.textContent='Pause';timer=setInterval(()=>{clock.value=+clock.value+1;draw();if(+clock.value===300)stop()},1000/Number(document.querySelector('#speed').value))};
+clock.oninput=()=>{stop();draw()};document.querySelector('#speed').onchange=()=>{if(timer){stop();play.click()}};window.onresize=draw;draw();
+</script></html>
