@@ -1,3 +1,21 @@
+# Freeway bottlenecks and pedestrian signals near UCLA
+
+The [final report code and reproduction guide](final/README.md) cover the CEE 281 signal-control pathway. The final study compares concurrent crossings with a pedestrian scramble at Westwood and Le Conte and includes freeway work-zone and ramp-metering experiments.
+
+From a fresh checkout, run the following commands with Python 3.9. The full run regenerates the paper's figures, numerical tables and supporting records under `final/results/`.
+
+```sh
+cd final
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python tools/reproduce_final_report.py
+```
+
+## Earlier design checkpoint
+
+The files and instructions below describe the earlier review. Use the `final/` directory above for the final paper.
+
 # CEE C181/C281 Design Project: Detector-Based Traffic Control
 
 Simulation and detector-based control experiments on one shared Intelligent Driver Model (IDM):
