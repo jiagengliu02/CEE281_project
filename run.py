@@ -30,7 +30,7 @@ def main(argv=None):
                              help=f'Result directory (default: results/{output_name})')
         if branch == 'intersection':
             command.add_argument('--scenario', action='append',
-                                 help='Only baseline is active; previous scenarios are archived')
+                                 help='Run the baseline geometry demonstration')
     check = commands.add_parser('check', help='Run independent verification checks')
     check.add_argument('branch', choices=(*BRANCHES, 'all'), nargs='?', default='all')
     args = parser.parse_args(argv)

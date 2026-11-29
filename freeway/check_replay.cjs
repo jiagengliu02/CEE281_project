@@ -1,6 +1,8 @@
 const fs=require('fs'),vm=require('vm');
 const root=require('path').resolve(__dirname,'..')+'/';
-const html=fs.readFileSync(root+'viewers/freeway/viewer_template.html.in','utf8'),data=JSON.parse(fs.readFileSync(root+'results/freeway/data.json','utf8'));
+const html=fs.readFileSync(root+'viewers/freeway/viewer_template.html.in','utf8');
+const replay=fs.readFileSync(root+'freeway.html','utf8');
+const data=JSON.parse(replay.match(/^const DATA=(.*);$/m)[1]);
 new vm.Script(html.split('<script>')[1].split('</script>')[0].replace('__SIMULATION_DATA__','{}'));
 let polygons=[],path=[],stack=[];
 const c=new Proxy({

@@ -1,12 +1,12 @@
-# 实验结果索引
+# Results used in the final paper
 
-| 研究问题 | 先看什么 | 对应的运行记录 |
+| Question | Result | Supporting data |
 | --- | --- | --- |
-| RQ1 · 施工区合流与放行量 | [换道模型对照](lane_change_comparison/modes.csv)、[跟驰模型对照](model_comparison/modes.csv) | `freeway/` 是基准工况，`freeway_*/` 保存模型、交通需求及合流位置的变体。 |
-| RQ2 · 匝道限流与总延误 | [限流策略比较](metering_study/grid.csv)、[完成出行的配对结果](rq2_paired_check/summary.csv) | `rq2_two_lane_trace/` 保存两车道高峰诊断，`metering_study/` 包含预测和检测故障对照。 |
-| RQ3 · 对角过街与行人专用相位 | [按出行方向配对的结果](intersection_study/diagonal_pairs.csv)、[路口几何图](westwood_leconte/geometry_review.png) | `westwood_leconte/` 保存几何演示，`intersection_study/` 保存信号方案的比较实验。 |
-| RQ4 · 行人到达波动与响应式配时 | [到达波形的配对效应](intersection_study/arrival_interactions.csv)、[信号相位统计](intersection_study/appendix_tables.md) | [实验协议](intersection_study/protocol.json)记录配置和种子，本地生成的逐次运行日志在 `intersection_study/runs/`。 |
+| RQ1 · Does merge location explain discharge at a freeway lane closure? | [Merge positions and downstream flow](final_report_tables/merge_discharge.tex) | [Lane-change locations](lane_change_comparison/merge_positions.csv), [lane-changing model runs](lane_change_comparison/modes.csv), [car-following model runs](model_comparison/modes.csv) |
+| RQ2 · When do mainline time savings outweigh ramp delay? | [Completed-trip delay by paired trial](rq2_paired_check/completed_trip_effects.pdf) | [Paired trips by seed and scenario](rq2_paired_check/pairs.csv), [scenario means](rq2_paired_check/summary.csv), [two-to-one peak counts](rq2_two_lane_trace/peak.csv) |
+| RQ3 · When does a direct diagonal crossing justify an exclusive pedestrian phase? | [Travel time by destination](intersection_study/rq3_diagonal_balance.png) | [Paired destination results](intersection_study/diagonal_pairs.csv), [fixed-plan comparisons](intersection_study/paired_effects.csv) |
+| RQ4 · How do pedestrian arrival waves affect responsive signal timing? | [Phase timeline and vehicle queue](intersection_study/rq4_scramble_trace.png) | [Arrival-pattern comparisons](intersection_study/arrival_interactions.csv), [phase durations and service measures](intersection_study/appendix_tables.md) |
 
-汇报用图集中在 `figures/`，路口实验图与其数据同放在 `intersection_study/`。论文的 LaTeX 数值表位于 `final_report_tables/`。旧版路口模型的输出保存在 `intersection/`、`intersection_offramp/`、`signal_study/` 和 `offramp_study/`。
+The [aerial comparison](westwood_leconte/westwood_site_comparison.pdf) and [geometry review](westwood_leconte/geometry_review.png) show the intersection used in the study. The [experimental protocol](intersection_study/protocol.json), [selected signal plans](intersection_study/fixed_plans.json), [per-run outcomes](intersection_study/summary.csv) and [approach-level measures](intersection_study/group_metrics.csv) support the [paper tables](final_report_tables/).
 
-部分结果只在本地生成。新检出项目时，可按[论文复现说明](../README.md#reproduce-the-final-paper)生成论文所需数据。
+The [reproduction commands](../README.md#reproduce-the-final-paper) generate the vehicle trajectories, per-trip logs and other intermediate files used to build these results.

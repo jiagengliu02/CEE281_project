@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent
 
 def run_experiments(config, output, selected=None):
     if selected and selected != ['baseline']:
-        raise ValueError('Only baseline remains active. Previous scenarios are archived.')
+        raise ValueError('The geometry demonstration accepts only the baseline scenario.')
     output.mkdir(parents=True, exist_ok=True)
     payload = simulate(config)
     (output/'data.json').write_text(json.dumps(payload,ensure_ascii=False,separators=(',',':')))

@@ -88,7 +88,7 @@ def build():
                 q=select(g,contrast=k)[0]
                 row.append(fmt(q,'mean_s_person'))
             rows.append(row)
-    sections.append('## What changes when diagonal crossings open\n\nAll entries are paired differences in accrued seconds per person. Each row averages five seeds. The 630 veh/h cases use 20% right turns, while the other two cases use 30%. The intermediate plan E uses the scramble timing with perimeter crossings. Both components depend on this choice of intermediate plan.\n\n'+table(['Vehicles/h','Peds/h','Diagonal share','E minus C','S minus E','S minus C'],rows)+'\n![Changes in accrued time for the same five seed pairs. Error bars span the smallest to largest seed difference.](../results/intersection_study/rq3_mechanism.png)\n')
+    sections.append('## What changes when diagonal crossings open\n\nAll entries are paired differences in accrued seconds per person. Each row averages five seeds. The 630 veh/h cases use 20% right turns, while the other two cases use 30%. The intermediate plan E uses the scramble timing with perimeter crossings. Both components depend on this choice of intermediate plan.\n\n'+table(['Vehicles/h','Peds/h','Diagonal share','E minus C','S minus E','S minus C'],rows)+'\n![Changes in accrued time for the same five seed pairs. Error bars span the smallest to largest seed difference.](rq3_mechanism.png)\n')
 
     rows=[]
     for case in ['balanced','direction_shift','heavy','missing','delayed']:

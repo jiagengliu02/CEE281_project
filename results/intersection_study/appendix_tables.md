@@ -40,7 +40,7 @@ All entries are paired differences in accrued seconds per person. Each row avera
 | 1890 | 1200 | 35% | 173.9 | -15.8 | 158.1 |
 | 1890 | 1200 | 60% | 175.8 | -27.9 | 147.9 |
 
-![Changes in accrued time for the same five seed pairs. Error bars span the smallest to largest seed difference.](../results/intersection_study/rq3_mechanism.png)
+![Changes in accrued time for the same five seed pairs. Error bars span the smallest to largest seed difference.](rq3_mechanism.png)
 
 
 ## Signal service under changes in demand and observation

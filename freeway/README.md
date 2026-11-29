@@ -10,7 +10,7 @@ python3 run.py check freeway
 open results/freeway/viewer.html
 ```
 
-The viewer has five modes: forecast-assisted metering, adaptive metering with detector faults, and the three original baselines: Open road, Closure with an unmetered ramp, and Closure with fixed ramp metering. Compare the two closure cases to isolate ramp-control effects. Use Play, the time slider, and Watch a merge to inspect motion. Charts include trajectories, queues, detector flow, and speed. The intersection uses a different queue model and is documented in `intersection/README.md`.
+The viewer has five modes: forecast-assisted metering, adaptive metering with detector faults, and the three original baselines: Open road, Closure with an unmetered ramp, and Closure with fixed ramp metering. Compare the two closure cases to isolate ramp-control effects. Use Play, the time slider, and Watch a merge to inspect motion. Charts include trajectories, queues, detector flow, and speed. The pedestrian signal experiments are documented in the [intersection guide](../intersection/README.md).
 
 ## Freeway environment
 
@@ -168,16 +168,11 @@ Paths below are relative to the project root. Run commands from that root.
 | --- | --- |
 | `freeway/behavior.py` | Vehicle state, IDM car following, MOBIL-style lane changes, merge courtesy |
 | `freeway/model.py` | Simulation loop (`FreewaySimulation`): arrivals, road entry, ramp control, detectors, metrics |
-| `freeway/run.py` | The three paired experiments and CSV/HTML export |
+| `freeway/run.py` | Run the configured paired experiments and export CSV and HTML |
 | `freeway/verify.py` | Independent physical checks and timestep sensitivity |
 | `freeway/configs/default.json` | Default road, ramp, work-zone, and demand settings |
 | `freeway/configs/heavy_demand.json` | Higher-demand configuration |
-| `freeway/configs/homogeneous_drivers.json` | Same demand, all driver standard deviations set to 0 (heterogeneity experiment) |
-| `freeway/configs/no_forecast.json` | Same adaptive rule with `tmc.use_forecast: false`: every forecast count is zero (ablation) |
-| `freeway/configs/ramp_heavy.json` | Peak demand 2400 mainline + 900 ramp veh/h (metering-favourable demand) |
-| `freeway/configs/merge_at_taper.json` | Ramp joins at 500 m, the taper start, instead of 250 m |
-| `freeway/configs/merge_at_taper_ramp_heavy.json` | Both changes above combined |
-| `freeway/configs/two_lane.json` | Center lane removed (2 lanes, 2→1 work-zone merge). Own demand: 800 + 200 veh/h (0–60 s), 1000 + 500 (60–360 s), 600 + 100 (360–600 s), so the mainline alone stays near, and mainline + ramp above, the one-lane work-zone capacity; fixed release every 9 s, adaptive `target_road_vehicles` 18; runs `closure`, `fixed` and `adaptive` (optional `modes` list). Breakdown in this layout is seed-sensitive: with seed 281 both meters prevent it, but across 16 driver seeds the gain is not consistent (mean delay: unmetered 104, fixed 106, adaptive 67 veh·min; metering loses in seeds where the unmetered case never breaks down). Run automatically with the default config through `extra_scenarios`; appears in `freeway.html` as the "Two-lane freeway" scenarios and in `results/freeway/two_lane_*/` |
+| `freeway/configs/two_lane.json` | Center lane removed (2 lanes, 2→1 work-zone merge). Own demand: 800 + 200 veh/h (0–60 s), 1000 + 500 (60–360 s), 600 + 100 (360–600 s), so the mainline alone stays near, and mainline + ramp above, the one-lane work-zone capacity; fixed release every 9 s, adaptive `target_road_vehicles` 18; runs `closure`, `fixed` and `adaptive` (optional `modes` list). See the [matched ramp trials](../results/rq2_paired_check/pairs.csv) for the ten driver seeds used in the paper. Run automatically with the default config through `extra_scenarios`; appears in `freeway.html` as the "Two-lane freeway" scenarios and in `results/freeway/two_lane_*/` |
 | `freeway/lmrs.py` | Optional lane-change model LMRS (Schakel et al. 2012): desire, gap acceptance, synchronisation, cooperation, headway relaxation |
 | `freeway/test_lmrs.py` | Standalone checks of the LMRS rules |
 | `freeway/configs/lmrs.json`, `lmrs_late_merge.json` | Default road and demand with `"lane_change_model": "lmrs"`; the second reacts to the lane end only 208 m ahead |
@@ -186,29 +181,13 @@ Paths below are relative to the project root. Run commands from that root.
 | `freeway/test_newell.py` | Standalone checks of the Newell model: trajectory shift, queue discharge, lane end |
 | `freeway/configs/newell.json` | Default road and demand with `"car_following_model": "newell"` |
 | `tools/freeway_studies/compare_models.py` | Runs IDM and Newell side by side and writes `results/model_comparison/` and `results/figures/fig6`, `fig7` |
-| `tools/freeway_studies/behaviour_figures.py` | The four behaviour models (IDM or Newell, MOBIL-style rule or LMRS) in one table and one capacity figure; writes `results/behaviour_summary.md` and `fig15` |
 | `tools/freeway_studies/metering_study.py` | Four metering policies under four behaviour models, three scenarios and three driver seeds, plus the forecast ablation and the fault case; writes `results/metering_study/` and `fig16`–`fig18` |
-| `archive/2026-11-28_before_pedestrian_redesign/tools/observation_study.py` | Estimator and forecast accuracy against withheld truth; writes `results/observation_study/` and `fig19`, `fig20` |
 | `viewers/freeway/viewer_template.html.in` | Offline replay and plots |
 | `results/freeway/` | Generated results; separate from source code |
 
 The output contains `open/`, `closure/`, `fixed/`, `adaptive/`, and `adaptive_fault/` run folders, plus `data.json`, `viewer.html`, and `verification.json` after checks. Each run folder contains traces, observations, control logs, lane changes, yield logs, and metrics.
 
 Useful parameters include `merge_anticipation_m`, `closure_start_m`, `closure_end_m`, `lane_change_safe_braking_mps2`, `politeness`, and `demand`. The prototype supports a left-lane closure; changes to road layout or lane count also require corresponding viewer changes.
-
-## Historical fixed-parameter results and checks
-
-The numerical results below predate Gaussian driver heterogeneity. Use the regenerated `results/freeway/experiment_report.md` and `verification.json` for the current configuration.
-
-Default demand was reduced to make merging easier to inspect. To run the earlier higher-demand configuration:
-
-```bash
-python3 run.py freeway --config freeway/configs/heavy_demand.json --output results/freeway_heavy
-```
-
-The default 10-minute results are regenerated in `results/freeway/experiment_report.md`; they include all five control modes and can change substantially with taper geometry and merge behavior. Do not reuse the previous abrupt-closure result numbers for this version.
-
-Independent checks cover IDM equilibrium, free motion, stopping, unsafe merge rejection at every urgency, taper usable-width geometry, increasing merge incentive, yielding and subsequent passage, lane-specific detector counts, overlaps, zero demand, and boundary overload. A finite arrival pulse must fully clear. Timestep sensitivity is reported in `results/freeway/verification.json`; it is not a convergence proof or empirical validation.
 
 ## Sources and AI disclosure
 
@@ -228,7 +207,7 @@ Independent checks cover IDM equilibrium, free motion, stopping, unsafe merge re
 | Work-zone geometry, mandatory-merge priorities, demand, boundaries, and numerical values | Explicit, uncalibrated prototype assumptions |
 | Simulation, detectors, accounting, and visualization | Project implementation; no third-party source code copied |
 
-Codex assisted implementation, verification, English translation, and browser checks. Claude (Anthropic) wrote the Newell and LMRS options, the ALINEA metering mode, the study scripts under `tools/` and their figures in the revision of November 21–22; each addition was checked with `python3 run.py check freeway`, and the results of the existing modes were confirmed unchanged. Students must understand, verify, and extend the work and disclose their actual contributions. The freeway now includes boundary observation, conservation estimates, forecasts, adaptive ramp control and fault fallback. This is an uncalibrated teaching controller; video observations, component-exchange evidence, external validation, individual contributions and the final pathway requirements remain separate work.
+Codex assisted implementation, verification, English translation, and browser checks. Claude (Anthropic) wrote the Newell and LMRS options, the ALINEA metering mode, the study scripts under `tools/` and their figures in the revision of November 21–22; each addition was checked with `python3 run.py check freeway`, and the results of the existing modes were confirmed unchanged. The ramp controller uses synthetic demand and has not been calibrated with field observations.
 
 
 ## Five-stage ramp loop
