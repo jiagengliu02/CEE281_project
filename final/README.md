@@ -23,6 +23,7 @@ After the first full run, `python tools/reproduce_final_report.py --from-records
 | --- | --- | --- |
 | Road layout and vehicle paths | `westwood_leconte/geometry_review.png` | `tools/reproduce_final_report.py` exports baseline geometry, then `intersection/render_review.py` draws it. |
 | Freeway discharge and median merge position | `final_report_tables/merge_discharge.tex`, `lane_change_comparison/{merge_positions,modes}.csv`, `model_comparison/modes.csv` | `tools/compare_models.py`, `tools/compare_lane_change.py` and `tools/final_report_tables.py` |
+| Two-to-one ramp metering and three-to-two comparisons on matched drivers | `rq2_paired_check/{completed_trip_effects.pdf,pairs.csv,summary.csv}`, `rq2_two_lane_trace/peak.csv` | `tools/rq2_paired_check.py`, `tools/rq2_two_lane_trace.py` and `tools/plot_rq2_paired_check.py` |
 | Ramp policy outcomes and detector faults | `metering_study/grid.csv`, `metering_study/information_tests.csv`, `freeway/data.json` | `tools/metering_study.py` and `freeway/run.py` |
 | Direct diagonal access by trip type | `intersection_study/rq3_diagonal_balance.png`, `intersection_study/diagonal_pairs.csv` | `tools/intersection_followup_results.py` |
 | Scramble under pedestrian arrival waves | `intersection_study/rq4_scramble_trace.png`, `intersection_study/arrival_interactions.csv` | `tools/intersection_results.py` |
@@ -30,6 +31,16 @@ After the first full run, `python tools/reproduce_final_report.py --from-records
 | Model sensitivity, finite-horizon bias and green time | `final_report_tables/sensitivity.tex`, `final_report_tables/drain.tex`, `intersection_study/{paired_effects,clearance_pairs}.csv`, `intersection_study/appendix_tables.md`, `intersection_study/fixed_plans.json` | `tools/intersection_study.py`, `tools/intersection_clearance.py`, `tools/intersection_tables.py` and `tools/intersection_followup_results.py` |
 
 The LaTeX tables can be written to another directory with `python tools/final_report_tables.py --output PATH` after a full run. The manuscript's source attribution and named contribution tables are documentary.
+
+### Reproduce the ramp-metering analysis on its own
+
+```sh
+python tools/rq2_paired_check.py --workers 4
+python tools/rq2_two_lane_trace.py --workers 4
+python tools/plot_rq2_paired_check.py
+```
+
+The two-to-one closure is the primary RQ2 case. The three-to-two default and heavy demand profiles provide comparisons. Within each profile, the forecast meter and free entry receive identical arrivals and drivers for each of ten seeds (11–20). Requests stop at 600 s. The simulator records both delay at 600 s and the completed-trip total after every vehicle exits. A positive metered-minus-unmetered difference indicates additional delay. The two-to-one peak audit reports actual ramp releases, downstream vehicle counts at 900 m, and the maximum number of slow mainline vehicles observed on the one-second snapshots during the 60–360 s peak. Demand and controller targets differ across the two geometries.
 
 ## Model inputs and verification
 

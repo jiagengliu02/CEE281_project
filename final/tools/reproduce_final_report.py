@@ -29,7 +29,7 @@ def main():
     parser.add_argument('--from-records', action='store_true',
                         help='use existing freeway results and complete intersection run archives')
     parser.add_argument('--workers', type=int, default=4,
-                        help='parallel processes for the intersection simulations (default 4)')
+                        help='parallel processes for the paired freeway and intersection simulations (default 4)')
     args = parser.parse_args()
     if args.workers < 1:
         parser.error('--workers must be positive')
@@ -38,6 +38,7 @@ def main():
         required = ('westwood_leconte/data.json', 'freeway_newell/closure/lane_changes.csv',
                     'model_comparison/modes.csv', 'lane_change_comparison/merge_positions.csv',
                     'lane_change_comparison/modes.csv', 'metering_study/grid.csv',
+                    'rq2_paired_check/pairs.csv', 'rq2_two_lane_trace/peak.csv',
                     'intersection_study/summary.json', 'intersection_study/protocol.json',
                     'intersection_study/runs')
         missing = [path for path in required if not (ROOT / 'results' / path).exists()]
@@ -53,10 +54,13 @@ def main():
         run('tools/compare_lane_change.py')
         run('tools/metering_study.py')
         workers = str(args.workers)
+        run('tools/rq2_paired_check.py', '--workers', workers)
+        run('tools/rq2_two_lane_trace.py', '--workers', workers)
         run('tools/intersection_study.py', '--all', '--workers', workers)
         run('tools/intersection_clearance.py', '--workers', workers)
         run('tools/intersection_diagonal.py', '--workers', workers)
 
+    run('tools/plot_rq2_paired_check.py')
     run('-m', 'intersection.render_review')
     run('tools/intersection_results.py')
     run('tools/intersection_followup_results.py')
