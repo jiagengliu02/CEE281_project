@@ -2,7 +2,7 @@
 
 The [final report code and reproduction guide](final/README.md) cover the CEE 281 signal-control pathway. The final study compares concurrent crossings with a pedestrian scramble at Westwood and Le Conte and includes freeway work-zone and ramp-metering experiments.
 
-From a fresh checkout, run the following commands with Python 3.9. The full run regenerates the paper's figures, numerical tables and supporting records under `final/results/`.
+From a fresh checkout, run the following commands with Python 3.9. The commands regenerate the numerical experiments and the aerial comparison under `final/results/`. The aerial comparison retrieves the site image from Esri.
 
 ```sh
 cd final
@@ -10,6 +10,7 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
 python tools/reproduce_final_report.py
+python -m intersection.site_comparison
 ```
 
 ## Earlier design checkpoint
