@@ -22,9 +22,9 @@ CSV_FIELDS = {
 NOT_IN_VIEWER = ('traces', 'control_log', 'lane_changes', 'yield_log', 'estimates')
 
 
-def selected_modes(config):
-    """Optional config['modes'] limits which paired cases are run (default: all five)."""
-    modes = tuple(config.get('modes', MODES))
+def selected_modes(config, override=None):
+    """Optional config['modes'] (or an explicit override) limits which paired cases are run."""
+    modes = tuple(override if override is not None else config.get('modes', MODES))
     unknown = set(modes) - set(MODES)
     if not modes or unknown:
         raise ValueError(f'modes must be a non-empty subset of {MODES}; unknown: {sorted(unknown)}')
@@ -79,9 +79,11 @@ def run_experiments(config, output):
     """Run paired modes with identical demand and export the results.
 
     Optional config['extra_scenarios'] adds runs from another configuration
-    (e.g. the two-lane road) to the same viewer. Each entry names a config
-    file in freeway/configs/; its runs are keyed '<name>_<mode>' and carry
-    their own config, so the viewer redraws the road for them.
+    (e.g. the two-lane road or the LMRS lane-change model) to the same viewer.
+    Each entry names a config file in freeway/configs/ and may list the
+    'modes' to run; its runs are keyed '<name>_<mode>' and carry their own
+    config, so the viewer redraws the road for them. config['viewer_menu']
+    groups the runs by research question for the scene picker.
     """
     validate(config)
     modes = selected_modes(config)
@@ -93,12 +95,15 @@ def run_experiments(config, output):
     for extra in config.get('extra_scenarios', []):
         sub = json.loads((ROOT / 'configs' / extra['config']).read_text(encoding='utf-8'))
         validate(sub)
-        for mode in selected_modes(sub):
+        for mode in selected_modes(sub, extra.get('modes')):
             key = f"{extra['name']}_{mode}"
             runs[key] = run_case(sub, mode, output / key)
             runs[key].update(config=sub, base_mode=mode, group=extra['name'], group_label=extra['label'])
             order.append(key)
 
+    for item in (i for g in config.get('viewer_menu', []) for row in g['rows'] for i in row['items']):
+        if item['run'] not in runs:
+            raise ValueError(f"viewer_menu refers to run '{item['run']}', which was not simulated")
     (output / 'config.json').write_text(json.dumps(config, indent=2))
     payload = {'config': config, 'modes': order, 'runs': runs}
     data = json.dumps(payload, separators=(',', ':'))

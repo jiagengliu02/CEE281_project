@@ -17,6 +17,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import math
+import random
 
 from .behavior import (VEHICLE_LENGTH_M, Vehicle, blocked, courtesy_requests, idm_acceleration, in_merge_zone,
                        lane_change_candidate, lane_neighbors, motion, raw_acceleration, lane_end, merge_urgency)
@@ -48,6 +49,33 @@ def current_demand(config, t):
     return demand
 
 
+def arrival_seed(config):
+    """Arrival stream seed: explicit arrival_seed, else the driver-draw seed, else 0."""
+    if 'arrival_seed' in config:
+        return config['arrival_seed']
+    return (config.get('driver_distribution') or {}).get('seed', 0)
+
+
+def next_poisson_arrival(config, origin, t, rng):
+    """First arrival after t of a Poisson process with piecewise-constant rate.
+
+    Exponential headways are memoryless, so at a period boundary the draw
+    restarts from that boundary with the new rate (exact, no thinning needed).
+    Returns math.inf once the remaining periods carry zero demand.
+    """
+    starts = sorted(p['start_s'] for p in config['demand'])
+    while True:
+        rate = current_demand(config, t)[origin + '_vph'] / 3600
+        boundary = next((s for s in starts if s > t), math.inf)
+        if rate > 0:
+            candidate = t + rng.expovariate(rate)
+            if candidate < boundary:
+                return candidate
+        if boundary == math.inf:
+            return math.inf
+        t = boundary
+
+
 class FreewaySimulation:
     def __init__(self, config, mode):
         validate(config)
@@ -70,6 +98,16 @@ class FreewaySimulation:
         self.ramp = RampRoad(config)
         self.credit = {'main': 0.0, 'ramp': 0.0}       # fractional arrivals carried over
         self.arrivals = {'main': 0, 'ramp': 0}
+        # Arrival process: 'uniform' (deterministic, evenly spaced) or 'poisson'
+        # (exponential headways). Poisson streams depend only on the seed and the
+        # demand table, never on the mode, so paired runs share every arrival.
+        self.arrival_process = config.get('arrival_process', 'uniform')
+        if self.arrival_process == 'poisson':
+            seed = arrival_seed(config)
+            self.arrival_rng = {o: random.Random(f'{seed}:arrivals:{o}') for o in ('main', 'ramp')}
+            self.lane_rng = random.Random(f'{seed}:arrivals:main_lane')
+            self.next_arrival = {o: next_poisson_arrival(config, o, 0.0, self.arrival_rng[o])
+                                 for o in ('main', 'ramp')}
         if mode not in ('open', 'closure', 'fixed', 'adaptive', 'adaptive_fault', 'alinea'):
             raise ValueError('Unknown freeway mode')
         faults = config['tmc']['faults'] if mode == 'adaptive_fault' else ()
@@ -140,21 +178,40 @@ class FreewaySimulation:
     # ------------------------------------------------------------ demand and entry
 
     def generate_arrivals(self, t):
-        """Deterministic arrivals; mainline vehicles are assigned to lanes round-robin."""
+        """Add the arrivals of the step [t, t + dt) to the boundary queues.
+
+        uniform: deterministic, evenly spaced; mainline lanes assigned round-robin.
+        poisson: exponential headways per origin; each mainline arrival picks a lane
+        uniformly at random, so every lane is itself a Poisson stream.
+        """
+        if self.arrival_process == 'poisson':
+            for origin in ('main', 'ramp'):
+                while self.next_arrival[origin] < t + self.dt - 1e-10:
+                    if origin == 'main':
+                        self.add_arrival(origin, f'main_{self.lane_rng.randrange(self.lanes)}', t)
+                    else:
+                        self.add_arrival(origin, 'ramp', t)
+                    self.next_arrival[origin] = next_poisson_arrival(
+                        self.c, origin, self.next_arrival[origin], self.arrival_rng[origin])
+            return
         demand = current_demand(self.c, t)
         for origin in self.credit:
             self.credit[origin] += demand[origin + '_vph'] * self.dt / 3600
             while self.credit[origin] >= 1 - 1e-10:
-                vehicle_id = sum(self.arrivals.values())
                 if origin == 'main':
                     queue = f'main_{self.arrivals[origin] % self.lanes}'
                 else:
                     queue = 'ramp'
-                self.drivers[vehicle_id] = driver_parameters(self.c, vehicle_id)
-                self.queues[queue].append((t, vehicle_id))
-                self.arrivals[origin] += 1
-                self.boundary_detectors.cross(origin + '_arrivals')
+                self.add_arrival(origin, queue, t)
                 self.credit[origin] -= 1
+
+    def add_arrival(self, origin, queue, t):
+        """Register one new vehicle request at the boundary; its trip starts at t."""
+        vehicle_id = sum(self.arrivals.values())
+        self.drivers[vehicle_id] = driver_parameters(self.c, vehicle_id)
+        self.queues[queue].append((t, vehicle_id))
+        self.arrivals[origin] += 1
+        self.boundary_detectors.cross(origin + '_arrivals')
 
     def try_enter(self, origin, lane, t):
         """Move the first queued vehicle onto the road if the gaps are safe."""
@@ -504,6 +561,8 @@ class FreewaySimulation:
         metrics = {
             'scenario_id': self.mode, 'demand_id': demand_id,
             'seed': self.c.get('driver_distribution', {}).get('seed'),
+            'arrival_process': self.arrival_process,
+            'arrival_seed': arrival_seed(self.c) if self.arrival_process == 'poisson' else None,
             'mode': self.mode,
             'car_following_model': 'newell' if self.newell else 'idm',
             'lane_change_model': 'lmrs' if self.lmrs else 'mobil',
@@ -559,6 +618,12 @@ def validate(c):
         raise ValueError("car_following_model must be 'idm' or 'newell'")
     if c.get('lane_change_model', 'mobil') not in ('mobil', 'lmrs'):
         raise ValueError("lane_change_model must be 'mobil' or 'lmrs'")
+    if c.get('arrival_process', 'uniform') not in ('uniform', 'poisson'):
+        raise ValueError("arrival_process must be 'uniform' or 'poisson'")
+    if 'arrival_seed' in c and type(c['arrival_seed']) is not int:
+        raise ValueError('arrival_seed must be an integer')
+    if any(p[k] < 0 for p in c['demand'] for k in ('main_vph', 'ramp_vph')):
+        raise ValueError('Demand rates must be non-negative')
     if c.get('lane_change_model') == 'lmrs' and c.get('car_following_model') == 'newell':
         raise ValueError('LMRS needs an acceleration-based car-following model; use it with IDM')
     if c['dt_s'] <= 0 or c['duration_s'] <= 0 or c['lanes'] < 2:

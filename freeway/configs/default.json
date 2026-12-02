@@ -82,11 +82,47 @@
   "courtesy_start_urgency": 0.35,
   "ramp_length_m": 200,
   "ramp_desired_speed_mps": 12,
+  "modes": ["closure", "adaptive"],
   "extra_scenarios": [
+    {"name": "newell", "label": "Newell + MOBIL", "config": "newell.json", "modes": ["closure"]},
+    {"name": "lmrs", "label": "IDM + LMRS, earlier anticipation", "config": "lmrs.json", "modes": ["closure"]},
+    {"name": "lmrs_late", "label": "IDM + LMRS, shorter anticipation", "config": "lmrs_late_merge.json", "modes": ["closure"]},
+    {"name": "two_lane", "label": "Two-to-one", "config": "two_lane.json", "modes": ["closure", "adaptive"]},
+    {"name": "heavy", "label": "Three-to-two, heavy", "config": "heavy_demand.json", "modes": ["closure", "adaptive"]}
+  ],
+  "viewer_menu": [
     {
-      "name": "two_lane",
-      "label": "Two-lane",
-      "config": "two_lane.json"
+      "id": "rq1",
+      "title": "RQ1 · Merge models",
+      "note": "Unmetered three-to-two work zone, same demand and drivers (seed 281). Only the following / lane-changing model changes.",
+      "compare": "group",
+      "table_note": "Median merge: where vehicles leave the closing lane. Flow at 900 m: mean of the 30 s detector intervals ending in (300, 510] s, downstream of the work zone, as in the paper. Similar merge locations can still give very different discharge.",
+      "rows": [
+        {"label": "MOBIL-style", "items": [
+          {"run": "closure", "label": "IDM + MOBIL"},
+          {"run": "newell_closure", "label": "Newell + MOBIL"}]},
+        {"label": "LMRS", "items": [
+          {"run": "lmrs_closure", "label": "IDM + LMRS · earlier anticipation"},
+          {"run": "lmrs_late_closure", "label": "IDM + LMRS · shorter anticipation"}]}
+      ]
+    },
+    {
+      "id": "rq2",
+      "title": "RQ2 · Ramp metering",
+      "note": "Free entry vs. forecast metering, IDM + MOBIL. One demonstration draw (seed 281, 600 s); the paper's statistics pair seeds 11–20 and follow every trip to exit.",
+      "compare": "row",
+      "table_note": "Ramp-side delay: time on the ramp and in its upstream queue beyond free ramp travel. Mainline delay: total minus ramp-side. Metering pays only if the mainline saving exceeds the extra ramp wait. This single 600 s draw is a demonstration, not the paired ten-seed result.",
+      "rows": [
+        {"label": "Two-to-one", "items": [
+          {"run": "two_lane_closure", "label": "Free entry"},
+          {"run": "two_lane_adaptive", "label": "Forecast meter"}]},
+        {"label": "Three-to-two, default", "items": [
+          {"run": "closure", "label": "Free entry"},
+          {"run": "adaptive", "label": "Forecast meter"}]},
+        {"label": "Three-to-two, heavy", "items": [
+          {"run": "heavy_closure", "label": "Free entry"},
+          {"run": "heavy_adaptive", "label": "Forecast meter"}]}
+      ]
     }
   ],
   "driver_distribution": {

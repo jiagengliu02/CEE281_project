@@ -170,9 +170,9 @@ Paths below are relative to the project root. Run commands from that root.
 | `freeway/model.py` | Simulation loop (`FreewaySimulation`): arrivals, road entry, ramp control, detectors, metrics |
 | `freeway/run.py` | Run the configured paired experiments and export CSV and HTML |
 | `freeway/verify.py` | Independent physical checks and timestep sensitivity |
-| `freeway/configs/default.json` | Default road, ramp, work-zone, and demand settings |
+| `freeway/configs/default.json` | Default road, ramp, work-zone, and demand settings. `modes`, `extra_scenarios` and `viewer_menu` choose the runs shown in `freeway.html`: only the scenes used in the paper, grouped as RQ1 (IDM + MOBIL, Newell + MOBIL, IDM + LMRS with earlier and shorter anticipation, all unmetered) and RQ2 (free entry vs. forecast meter for the two-to-one, default and heavy closures). Each `extra_scenarios` entry may list its own `modes` |
 | `freeway/configs/heavy_demand.json` | Higher-demand configuration |
-| `freeway/configs/two_lane.json` | Center lane removed (2 lanes, 2→1 work-zone merge). Own demand: 800 + 200 veh/h (0–60 s), 1000 + 500 (60–360 s), 600 + 100 (360–600 s), so the mainline alone stays near, and mainline + ramp above, the one-lane work-zone capacity; fixed release every 9 s, adaptive `target_road_vehicles` 18; runs `closure`, `fixed` and `adaptive` (optional `modes` list). See the [matched ramp trials](../results/rq2_paired_check/pairs.csv) for the ten driver seeds used in the paper. Run automatically with the default config through `extra_scenarios`; appears in `freeway.html` as the "Two-lane freeway" scenarios and in `results/freeway/two_lane_*/` |
+| `freeway/configs/two_lane.json` | Center lane removed (2 lanes, 2→1 work-zone merge). Own demand: 800 + 200 veh/h (0–60 s), 1000 + 500 (60–360 s), 600 + 100 (360–600 s), so the mainline alone stays near, and mainline + ramp above, the one-lane work-zone capacity; fixed release every 9 s, adaptive `target_road_vehicles` 18; runs `closure`, `fixed` and `adaptive` (optional `modes` list). See the [matched ramp trials](../results/rq2_paired_check/pairs.csv) for the ten driver seeds used in the paper. Run automatically with the default config through `extra_scenarios` (`closure` and `adaptive` only); appears in `freeway.html` under RQ2 · Two-to-one and in `results/freeway/two_lane_*/` |
 | `freeway/lmrs.py` | Optional lane-change model LMRS (Schakel et al. 2012): desire, gap acceptance, synchronisation, cooperation, headway relaxation |
 | `freeway/test_lmrs.py` | Standalone checks of the LMRS rules |
 | `freeway/configs/lmrs.json`, `lmrs_late_merge.json` | Default road and demand with `"lane_change_model": "lmrs"`; the second reacts to the lane end only 208 m ahead |
@@ -185,7 +185,7 @@ Paths below are relative to the project root. Run commands from that root.
 | `viewers/freeway/viewer_template.html.in` | Offline replay and plots |
 | `results/freeway/` | Generated results; separate from source code |
 
-The output contains `open/`, `closure/`, `fixed/`, `adaptive/`, and `adaptive_fault/` run folders, plus `data.json`, `viewer.html`, and `verification.json` after checks. Each run folder contains traces, observations, control logs, lane changes, yield logs, and metrics.
+With the default config the output contains `closure/` and `adaptive/` plus the `newell_`, `lmrs_`, `lmrs_late_`, `two_lane_` and `heavy_` run folders listed in `extra_scenarios`, plus `data.json`, `viewer.html`, and `verification.json` after checks. Each run folder contains traces, observations, control logs, lane changes, yield logs, and metrics.
 
 Useful parameters include `merge_anticipation_m`, `closure_start_m`, `closure_end_m`, `lane_change_safe_braking_mps2`, `politeness`, and `demand`. The prototype supports a left-lane closure; changes to road layout or lane count also require corresponding viewer changes.
 
