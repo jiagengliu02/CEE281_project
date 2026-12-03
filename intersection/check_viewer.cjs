@@ -10,6 +10,8 @@ const numeric=new Set(['moveTo','lineTo','arc','fillRect','strokeRect','clearRec
 const ctx=new Proxy({}, {get(o,k){if(k in o)return o[k];if(k==='measureText')return s=>({width:s.length*5});return (...a)=>{if(numeric.has(k)&&a.some(v=>typeof v==='number'&&!Number.isFinite(v)))throw Error('Non-finite canvas '+k);drawCalls++}},set(o,k,v){o[k]=v;return true}});
 function element(id){if(!elements.has(id))elements.set(id,{id,checked:['show-agents','show-labels'].includes(id),value:id==='speed'?'1':'0',style:{},dataset:{},classList:{toggle(){}},children:[],append(x){this.children.push(x)},addEventListener(){},getBoundingClientRect(){return{width,height,left:0,top:0}},getContext(){return ctx},setPointerCapture(){},parentElement:{}});return elements.get(id)}
 element('site-data').textContent=json;
+// The smoke test covers the baseline replay only; the RQ3 and RQ4 tabs are left out.
+element('rq3-data').textContent='null';element('rq4-data').textContent='null';
 const views=['model','geometry','aerial'].map(v=>Object.assign(element('view-'+v),{dataset:{view:v}}));
 const lanes=data.network.lanes.map(l=>Object.assign(element('lane-'+l.id),{dataset:{lane:l.id}}));
 const doc={getElementById:element,createElement:()=>({style:{},children:[],append(x){this.children.push(x)}}),querySelectorAll:s=>s==='[data-view]'?views:s==='[data-lane]'?lanes:[]};

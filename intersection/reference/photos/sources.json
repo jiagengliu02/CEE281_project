@@ -1,0 +1,31 @@
+{
+  "location": "Westwood Blvd & Le Conte Ave, Los Angeles, CA 90024",
+  "landmark": "Chick-fil-A UCLA In-Line, 900 Westwood Blvd",
+  "retrieved": "2026-12-01",
+  "photos": [
+    {
+      "file": "chick_fil_a_intersection_south_view_2024_05.jpg",
+      "source": "Google Maps / Google Street View",
+      "imagery_date": "2024-05",
+      "view": "South side, looking northeast toward Chick-fil-A and the refuge island",
+      "pixels": [
+        2404,
+        1115
+      ],
+      "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=npK5tc-nVq8fsvkSqjnboA&heading=65&pitch=-8&fov=100",
+      "capture_method": "Browser screenshot of visible Street View; Google attribution retained"
+    },
+    {
+      "file": "chick_fil_a_intersection_north_view_2024_05.jpg",
+      "source": "Google Maps / Google Street View",
+      "imagery_date": "2024-05",
+      "view": "North approach, looking southeast toward Chick-fil-A and the intersection",
+      "pixels": [
+        2404,
+        1115
+      ],
+      "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=oB7hNfcmLj8spWYCUc8j_A&heading=155&pitch=-8&fov=100",
+      "capture_method": "Browser screenshot of visible Street View; Google attribution retained"
+    }
+  ]
+}

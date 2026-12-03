@@ -8,7 +8,7 @@ The freeway experiments measure discharge at a lane closure and compare mainline
 
 ## Read the results or open a replay
 
-The [results index](results/README.md) maps the four research questions to the figures, tables and paired measurements used in the paper. For an offline demonstration, download the repository and open the [freeway replay](freeway.html), [intersection geometry replay](intersection.html), or [synchronized crossing-plan comparison](results/intersection_study/comparison.html) in a browser.
+The [results index](results/README.md) maps the four research questions to the figures, tables and paired measurements used in the paper. For an offline demonstration, download the repository and open the [freeway replay](freeway.html), or the [intersection replay](intersection.html) in a browser. The intersection page has a geometry demo tab and an RQ3 tab that replays concurrent crossings, the every-cycle scramble and the on-demand scramble for every tested load, with the five-seed results.
 
 ## Reproduce the final paper
 
@@ -37,4 +37,4 @@ python -m intersection.test_study
 python -m intersection.test_study --audit-evaluation
 ```
 
-To regenerate an individual demonstration, run `python run.py freeway` or `python run.py intersection`. After the full study, `python tools/intersection_studies/intersection_replay.py` rebuilds the synchronized comparison. To export the numerical tables to a manuscript checkout, run `python tools/reporting/final_report_tables.py --output PATH` after the full pipeline.
+To regenerate an individual demonstration, run `python run.py freeway` or `python run.py intersection`. After `python tools/intersection_studies/intersection_ped_phase.py`, `python tools/intersection_studies/intersection_replay.py` adds the RQ3 replays to `intersection.html`. After `python tools/intersection_studies/intersection_rq4_control.py`, `python tools/intersection_studies/intersection_rq4_replay.py` adds the RQ4 replays. Later `python run.py intersection` runs keep both. To export the numerical tables to a manuscript checkout, run `python tools/reporting/final_report_tables.py --output PATH` after the full pipeline.

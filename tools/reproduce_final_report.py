@@ -40,11 +40,14 @@ def main():
                     'lane_change_comparison/modes.csv', 'metering_study/grid.csv',
                     'rq2_paired_check/pairs.csv', 'rq2_two_lane_trace/peak.csv',
                     'intersection_study/summary.json', 'intersection_study/protocol.json',
-                    'intersection_study/runs')
+                    'intersection_study/runs', 'intersection_study/ped_phase_summary.csv',
+                    'intersection_study/rq4_control_summary.csv', 'intersection_study/rq4_control_design.json')
         missing = [path for path in required if not (ROOT / 'results' / path).exists()]
         if missing:
             parser.error('missing saved results: ' + ', '.join(missing)
                          + '. Run without --from-records to generate them.')
+        run('tools/intersection_studies/intersection_ped_phase.py', '--from-records')
+        run('tools/intersection_studies/intersection_rq4_control.py', '--from-records')
     else:
         export_geometry_run()
         run('run.py', 'freeway')
@@ -59,6 +62,8 @@ def main():
         run('tools/intersection_studies/intersection_study.py', '--all', '--workers', workers)
         run('tools/intersection_studies/intersection_clearance.py', '--workers', workers)
         run('tools/intersection_studies/intersection_diagonal.py', '--workers', workers)
+        run('tools/intersection_studies/intersection_ped_phase.py', '--workers', workers)
+        run('tools/intersection_studies/intersection_rq4_control.py', '--workers', workers)
 
     run('tools/freeway_studies/plot_rq2_paired_check.py')
     run('-m', 'intersection.render_review')

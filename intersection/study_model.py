@@ -152,9 +152,58 @@ class SignalController:
             self.start = -offset
         self.walk_closed=None;self.target=None;self.last_obs=None
         self.log=[];self.fallback_s=0.;self.stale=False
+        # SD serves the exclusive phase only after a sampled pedestrian request (push-button call).
+        self.ped_call=False;self.ped_phases_served=0;self.ped_phases_skipped=0
         self.max_green=float(self.st.get('max_green_s',75.))
         self.min_green=float(self.st.get('min_green_s',12.))
         self.wait_target=float(self.st.get('wait_target_s',120.))
+        # 'predictive' applies the responsive termination rule to queues forecast h seconds ahead.
+        # h='lag' uses the WALK clearance that separates a C termination decision from the end of green.
+        self.horizon=self.st.get('prediction_horizon_s','lag') if self.st['policy']=='predictive' else 0.
+        self.ema_alpha=float(self.st.get('prediction_ema_alpha',.3))
+        self.arrival_rate={'NS':None,'EW':None};self.discharge_rate={'NS':None,'EW':None};self.prev_counts=None
+
+    def horizon_for(self,group):
+        if self.horizon=='lag':return float(self.clear[group]) if self.scheme=='C' else 0.
+        return float(self.horizon)
+
+    def learn_rates(self,obs):
+        """EMA rates from cumulative counters: upstream arrivals, and stop-line discharge over fully green, still-queued spans."""
+        prev=self.prev_counts
+        if prev is not None and obs['measurement_s']<=prev['measurement_s']:return
+        self.prev_counts=obs
+        if prev is None:return
+        span=obs['measurement_s']-prev['measurement_s'];a=self.ema_alpha
+        for g in ('NS','EW'):
+            lam=(obs['arrivals_cum'][g]-prev['arrivals_cum'][g])/span
+            self.arrival_rate[g]=lam if self.arrival_rate[g] is None else a*lam+(1-a)*self.arrival_rate[g]
+            if self.stage==g+'_GREEN' and self.start<=prev['measurement_s'] and obs['queues'][g]>=1:
+                mu=(obs['discharges_cum'][g]-prev['discharges_cum'][g])/span
+                self.discharge_rate[g]=mu if self.discharge_rate[g] is None else a*mu+(1-a)*self.discharge_rate[g]
+
+    def backlog(self,obs,group):
+        """Queue input to the rule: sampled slow vehicles near the stop line, or the input-output inventory
+        (upstream arrivals minus stop-line departures, which also covers vehicles held upstream of the approach)."""
+        if self.st.get('queue_estimate','queue')=='inventory':
+            return obs['arrivals_cum'][group]-obs['discharges_cum'][group]
+        return obs['queues'][group]
+
+    def forecast(self,obs,group,other):
+        """Inputs to the termination rule; each term in predict_terms is evaluated at t+h, the others as measured.
+
+        'gap': served queue for gap-out, 'opposing': opposing vs served queue comparison, 'ped': oldest wait.
+        Returns (served queue for gap-out, served queue for comparison, opposing queue, oldest wait).
+        """
+        own=self.backlog(obs,group);opposing=self.backlog(obs,other);oldest=obs['ped_oldest_other'][group]
+        h=self.horizon_for(group)
+        if not h:return own,own,opposing,oldest
+        terms=self.st.get('predict_terms',('gap','opposing','ped'))
+        lam_s=self.arrival_rate[group] or 0.;lam_o=self.arrival_rate[other] or 0.
+        mu_s=self.discharge_rate[group] or 0.
+        own_hat=max(0.,own+(lam_s-mu_s)*h)
+        compare=('opposing' in terms)
+        return (own_hat if 'gap' in terms else own,own_hat if compare else own,
+                opposing+lam_o*h if compare else opposing,oldest+h if 'ped' in terms else oldest)
 
     @staticmethod
     def ped_group(p):
@@ -180,18 +229,21 @@ class SignalController:
         return self.walk_closed is None and elapsed<self.max_green-self.clear[self.stage[:2]]-1e-8
 
     def update(self,t,observation,occupied,ped_walking):
-        if observation is not None:self.last_obs=observation
+        if observation is not None:
+            self.last_obs=observation
+            if observation['ped_waiting']>0:self.ped_call=True
         obs=self.last_obs
         self.stale=obs is None or t-obs['measurement_s']>self.st.get('stale_after_s',12.)
-        responsive=self.st['policy']=='responsive' and not self.stale
-        if self.st['policy']=='responsive' and self.stale:self.fallback_s+=self.c['dt_s']
+        adaptive=self.st['policy'] in ('responsive','predictive')
+        responsive=adaptive and not self.stale
+        if adaptive and self.stale:self.fallback_s+=self.c['dt_s']
+        if self.st['policy']=='predictive' and observation is not None:self.learn_rates(observation)
         stage=self.stage;elapsed=t-self.start;duration=self.fixed_duration(stage);reason='fixed duration'
         if responsive and stage.endswith('GREEN'):
             group=stage[:2];other='EW' if group=='NS' else 'NS'
-            own=obs['queues'][group];opposing=obs['queues'][other]
-            oldest=obs['ped_oldest_other'][group]
-            terminate=(own<=.5 or opposing>max(3.,1.5*own) or oldest>=self.wait_target)
-            reason='gap out' if own<=.5 else 'opposing queue' if opposing>max(3.,1.5*own) else 'waiting target'
+            own_gap,own,opposing,oldest=self.forecast(obs,group,other)
+            terminate=(own_gap<=.5 or opposing>max(3.,1.5*own) or oldest>=self.wait_target)
+            reason='gap out' if own_gap<=.5 else 'opposing queue' if opposing>max(3.,1.5*own) else 'waiting target'
             if self.scheme=='C':
                 if self.walk_closed is None and (elapsed>=self.max_green-self.clear[group] or (elapsed>=7 and terminate)):
                     self.walk_closed=t
@@ -219,8 +271,14 @@ class SignalController:
             return False
         previous=stage;self.index=(self.index+1)%len(self.sequence);self.start=t
         self.walk_closed=None;self.target=None
+        if self.stage=='PED_WALK':
+            if self.scheme=='SD' and not self.ped_call and not self.stale:
+                # No request since the last WALK: omit WALK and its clearance (stale data falls back to service).
+                self.ped_phases_skipped+=1;self.index=0;reason='no pedestrian call: WALK omitted'
+            else:
+                self.ped_phases_served+=1;self.ped_call=False
         self.log.append({'time_s':t,'from':previous,'to':self.stage,
-            'reason':('stale observation fallback' if self.stale and self.st['policy']=='responsive' else reason),
+            'reason':('stale observation fallback' if self.stale and self.st['policy'] in ('responsive','predictive') else reason),
             'measurement_s':None if obs is None else obs['measurement_s'],
             'queues':None if obs is None else obs['queues']})
         return True
@@ -242,6 +300,9 @@ class StudySimulation:
         self.block_time={'pedestrian':0.,'shared_lane':0.,'vehicle_conflict':0.,'red_signal':0.}
         self.red_violations=0;self.min_gap=math.inf;self.guard_steps=0
         self.car_wait={};self.boundary_wait={};self.ped_conflicts=0
+        # Cumulative per-axis counters: upstream arrival detector (where demand joins, before any outside queue)
+        # and stop-line departures. Reports carry running totals, so a dropped report loses no counts.
+        self.arrival_cum={'NS':0,'EW':0};self.discharge_cum={'NS':0,'EW':0}
         self.reference=self.reference_times()
 
     @property
@@ -249,7 +310,7 @@ class StudySimulation:
 
     def legs_for(self,a):
         direct=self.net['ped_paths'][a['direct_route']]
-        if self.st['scheme']=='S' or not direct['diagonal']:return (direct['index'],)
+        if self.st['scheme'] in ('S','SD') or not direct['diagonal']:return (direct['index'],)
         paths=[p for p in self.net['ped_paths'] if not p['diagonal']]
         alternatives=[]
         for p in paths:
@@ -279,6 +340,7 @@ class StudySimulation:
     def generate(self,t):
         while self.next_car<len(self.arrivals) and self.arrivals[self.next_car]['time']<=t+1e-8:
             a=self.arrivals[self.next_car];self.boundary.append(Car(a['id'],a['route'],a['time']))
+            self.arrival_cum[self.routes[a['route']]['group']]+=1
             self.generated+=1;self.next_car+=1;self.car_wait[a['id']]=0.;self.boundary_wait[a['id']]=0.
         while self.next_ped<len(self.ped_arrivals) and self.ped_arrivals[self.next_ped]['time']<=t+1e-8:
             a=self.ped_arrivals[self.next_ped];path=self.net['ped_paths'][a['direct_route']]
@@ -317,7 +379,8 @@ class StudySimulation:
             for g in old:
                 candidates=[t-p.leg_wait_start for p in waiting if self.st['scheme']!='C' or SignalController.ped_group(self.net['ped_paths'][p.route])!=g]
                 old[g]=max(candidates,default=0.)
-            o={'measurement_s':t,'queues':q,'ped_waiting':len(waiting),'ped_oldest_other':old}
+            o={'measurement_s':t,'queues':q,'ped_waiting':len(waiting),'ped_oldest_other':old,
+               'arrivals_cum':dict(self.arrival_cum),'discharges_cum':dict(self.discharge_cum)}
             fault=self.st.get('fault');drop=False;delay=0.
             if fault and fault['start_s']<=t<fault['end_s']:
                 drop=fault['kind']=='missing';delay=fault.get('delay_s',0.) if not drop else 0.
@@ -405,7 +468,7 @@ class StudySimulation:
             if s>limit:s,speed=limit,0.;self.guard_steps+=1
             if v.s<r['stop_s']<=s:
                 allowed=self.stage==r['group']+'_GREEN' or(self.stage==r['group']+'_YELLOW' and v.committed)
-                self.red_violations+=int(not allowed)
+                self.red_violations+=int(not allowed);self.discharge_cum[r['group']]+=1
                 self.crossings.append({'vehicle_id':v.id,'route':r['id'],'time_s':round(t+dt,3),'stage':self.stage})
             if gap<1e5:self.min_gap=min(self.min_gap,gap)
             if speed<.5:
@@ -521,6 +584,11 @@ class StudySimulation:
             'residual_boundary':len(self.boundary),'red_light_violations':self.red_violations,'guard_steps':self.guard_steps,
             'minimum_following_gap_m':self.min_gap if math.isfinite(self.min_gap) else None,
             'fallback_s':self.controller.fallback_s,'block_time_s':self.block_time,
+            'ped_phases_served':self.controller.ped_phases_served,'ped_phases_skipped':self.controller.ped_phases_skipped,
+            # Exclusive-phase decisions inside the demand window only (warm-up and drain excluded).
+            'ped_phases_served_eval':sum(e.get('to')=='PED_WALK' and self.st['warmup_s']<=e['time_s']<end for e in self.controller.log),
+            'ped_phases_skipped_eval':sum(e.get('reason')=='no pedestrian call: WALK omitted' and self.st['warmup_s']<=e['time_s']<end for e in self.controller.log),
+            'approach_vehicles':{a:sum(1 for v in self.arrivals if v['evaluation'] and self.routes[v['route']]['approach']==a) for a in 'NSEW'},
             'approach_delay_s':{a:sum(v['delay_s'] for v in vehicles if v['approach']==a)+sum(max(0,limit-v.born-self.reference[v.route]) for v in unfinished_v if self.routes[v.route]['approach']==a) for a in 'NSEW'},
             'throughput_during_evaluation':sum(end>=v['exit_s']>=self.st['warmup_s'] for v in self.completed_cars)}
         return {'network':self.net,'config':{**self.c,'duration_s':limit},'metrics':m,'frames':self.frames,'phases':self.phases,
